@@ -13,12 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.settekorn.traininglogger.navigation.AppNavigation
 import com.settekorn.traininglogger.ui.theme.TrainingLoggerTheme
-import com.settekorn.traininglogger.navigation.AppNavigation
+import com.settekorn.traininglogger.database.DatabaseInitializer
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        DatabaseInitializer.initialize(this)
         setContent {
             AppNavigation()
         }
