@@ -23,23 +23,25 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.settekorn.traininglogger.data.Exercise
+import com.settekorn.traininglogger.viewmodel.ExerciseViewModel
 
 @Composable
-fun ExerciseScreen() {
+fun ExerciseScreen(
+    viewModel: ExerciseViewModel
+) {
 
     var showDialog by remember { mutableStateOf(false) }
 
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
 
-    val exercises = remember {
-        mutableStateListOf<Exercise>()
-    }
-
     var editingExercise by remember {
         mutableStateOf<Exercise?>(null)
     }
+
+    val exercises by viewModel.exercises.collectAsState()
 
     Column(
         modifier = Modifier
@@ -120,8 +122,7 @@ fun ExerciseScreen() {
 
                         IconButton(
                             onClick = {
-
-                                exercises.remove(exercise)
+                                viewModel.deleteExercise(exercise)
                             }
                         ) {
 
@@ -172,22 +173,16 @@ fun ExerciseScreen() {
                     onClick = {
                         if (name.isNotBlank()) {
                             if (editingExercise == null) {
-                                exercises.add(
-                                    Exercise(
-                                        name = name,
-                                        description = description
-                                    )
+                                viewModel.addExercise(
+                                    name,
+                                    description
                                 )
                             } else {
-                                val position =
-                                    exercises.indexOf(editingExercise)
-                                if (position >= 0) {
-                                    exercises[position] =
-                                        Exercise(
-                                            name = name,
-                                            description = description
-                                        )
-                                }
+                                viewModel.updateExercise(
+                                    editingExercise!!,
+                                    name,
+                                    description
+                                )
                             }
                             showDialog = false
                         }
