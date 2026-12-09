@@ -7,12 +7,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import android.content.pm.PackageManager
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun HomeScreen(
     onTrainingClick: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
+    val context = LocalContext.current
+
+    val versionName =
+        try {
+            context.packageManager
+                .getPackageInfo(context.packageName, 0)
+                .versionName
+        } catch (_: PackageManager.NameNotFoundException) {
+            "?"
+        }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -37,5 +50,10 @@ fun HomeScreen(
         ) {
             Text("Einstellungen")
         }
+
+        Spacer(modifier = Modifier.height(32.dp))
+        Text(
+            text = "Version $versionName"
+        )
     }
 }
