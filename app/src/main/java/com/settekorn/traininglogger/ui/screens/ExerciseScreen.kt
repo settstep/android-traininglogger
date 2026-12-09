@@ -5,10 +5,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,8 +37,8 @@ fun ExerciseScreen() {
         mutableStateListOf<Exercise>()
     }
 
-    var editIndex by remember {
-        mutableStateOf<Int?>(null)
+    var editingExercise by remember {
+        mutableStateOf<Exercise?>(null)
     }
 
     Column(
@@ -49,7 +56,7 @@ fun ExerciseScreen() {
 
         Button(
             onClick = {
-                editIndex = null
+                editingExercise = null
                 name = ""
                 description = ""
                 showDialog = true
@@ -65,40 +72,64 @@ fun ExerciseScreen() {
 
         } else {
 
-            LazyColumn {
+            LazyColumn(
+                modifier = Modifier.weight(1f)
+            ) {
 
-                items(exercises.withIndex().toList()) { indexedExercise  ->
+                itemsIndexed(
+                    exercises.sortedBy { it.name.lowercase() }
+                ) { _, exercise ->
 
-                    val index = indexedExercise.index
-                    val exercise = indexedExercise.value
-
-                    Text(
-                        text = exercise.name,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-
-                    Text(exercise.description)
-
-                    Button(
-                        onClick = {
-
-                            editIndex = index
-
-                            name = exercise.name
-                            description = exercise.description
-
-                            showDialog = true
-                        }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp)
                     ) {
-                        Text("Bearbeiten")
-                    }
 
-                    Button(
-                        onClick = {
-                            exercises.removeAt(index)
+                        Column(
+                            modifier = Modifier.weight(1f)
+                        ) {
+
+                            Text(
+                                text = exercise.name,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            if (exercise.description.isNotBlank()) {
+                                Text(exercise.description)
+                            }
                         }
-                    ) {
-                        Text("Löschen")
+
+                        IconButton(
+                            onClick = {
+
+                                editingExercise = exercise
+
+                                name = exercise.name
+                                description = exercise.description
+
+                                showDialog = true
+                            }
+                        ) {
+
+                            Icon(
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = "Bearbeiten"
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+
+                                exercises.remove(exercise)
+                            }
+                        ) {
+
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = "Löschen"
+                            )
+                        }
                     }
                 }
             }
@@ -137,13 +168,10 @@ fun ExerciseScreen() {
             },
 
             confirmButton = {
-
                 TextButton(
                     onClick = {
-
                         if (name.isNotBlank()) {
-
-                            if (editIndex == null) {
+                            if (editingExercise == null) {
                                 exercises.add(
                                     Exercise(
                                         name = name,
@@ -151,13 +179,16 @@ fun ExerciseScreen() {
                                     )
                                 )
                             } else {
-                                exercises[editIndex!!] =
-                                    Exercise(
-                                        name = name,
-                                        description = description
-                                    )
+                                val position =
+                                    exercises.indexOf(editingExercise)
+                                if (position >= 0) {
+                                    exercises[position] =
+                                        Exercise(
+                                            name = name,
+                                            description = description
+                                        )
+                                }
                             }
-
                             showDialog = false
                         }
                     }
