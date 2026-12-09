@@ -30,6 +30,10 @@ fun ExerciseScreen() {
         mutableStateListOf<Exercise>()
     }
 
+    var editIndex by remember {
+        mutableStateOf<Int?>(null)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -45,6 +49,7 @@ fun ExerciseScreen() {
 
         Button(
             onClick = {
+                editIndex = null
                 name = ""
                 description = ""
                 showDialog = true
@@ -62,7 +67,10 @@ fun ExerciseScreen() {
 
             LazyColumn {
 
-                items(exercises) { exercise ->
+                items(exercises.withIndex().toList()) { indexedExercise  ->
+
+                    val index = indexedExercise.index
+                    val exercise = indexedExercise.value
 
                     Text(
                         text = exercise.name,
@@ -71,6 +79,27 @@ fun ExerciseScreen() {
 
                     Text(exercise.description)
 
+                    Button(
+                        onClick = {
+
+                            editIndex = index
+
+                            name = exercise.name
+                            description = exercise.description
+
+                            showDialog = true
+                        }
+                    ) {
+                        Text("Bearbeiten")
+                    }
+
+                    Button(
+                        onClick = {
+                            exercises.removeAt(index)
+                        }
+                    ) {
+                        Text("Löschen")
+                    }
                 }
             }
         }
@@ -114,12 +143,20 @@ fun ExerciseScreen() {
 
                         if (name.isNotBlank()) {
 
-                            exercises.add(
-                                Exercise(
-                                    name = name,
-                                    description = description
+                            if (editIndex == null) {
+                                exercises.add(
+                                    Exercise(
+                                        name = name,
+                                        description = description
+                                    )
                                 )
-                            )
+                            } else {
+                                exercises[editIndex!!] =
+                                    Exercise(
+                                        name = name,
+                                        description = description
+                                    )
+                            }
 
                             showDialog = false
                         }
