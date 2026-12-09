@@ -3,6 +3,7 @@ package com.settekorn.traininglogger.navigation
 import androidx.compose.runtime.Composable
 import androidx.navigation.compose.*
 import com.settekorn.traininglogger.ui.screens.*
+import com.settekorn.traininglogger.ui.screens.ExerciseScreen
 
 @Composable
 fun AppNavigation() {
@@ -26,7 +27,15 @@ fun AppNavigation() {
         }
 
         composable("settings") {
-            SettingsScreen()
+            SettingsScreen(
+                onExercisesClick = {
+                    navController.navigate("exercises")
+                }
+            )
+        }
+
+        composable("exercises") {
+            ExerciseScreen()
         }
     }
 }
