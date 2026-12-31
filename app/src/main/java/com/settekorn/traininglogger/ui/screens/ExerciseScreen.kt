@@ -46,6 +46,8 @@ fun ExerciseScreen(
 
     val exercises by viewModel.exercises.collectAsState()
     var exerciseToDelete by remember { mutableStateOf<Exercise?>(null) }
+    // Fehlermeldung bei ungültigen Übungsnamen
+    var nameError by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -65,6 +67,7 @@ fun ExerciseScreen(
                 editingExercise = null
                 name = ""
                 description = ""
+                nameError = null
                 showDialog = true
             },
             modifier = Modifier.fillMaxWidth()
@@ -108,16 +111,13 @@ fun ExerciseScreen(
 
                         IconButton(
                             onClick = {
-
                                 editingExercise = exercise
-
                                 name = exercise.name
                                 description = exercise.description
-
+                                nameError = null
                                 showDialog = true
                             }
                         ) {
-
                             Icon(
                                 imageVector = Icons.Filled.Edit,
                                 contentDescription = "Bearbeiten"
@@ -157,11 +157,22 @@ fun ExerciseScreen(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-
                     OutlinedTextField(
                         value = name,
-                        onValueChange = { name = it },
-                        label = { Text("Name") }
+                        onValueChange = {
+                            name = it
+                            nameError = null
+                        },
+                        label = {
+                            Text("Name")
+                        },
+                        isError = nameError != null,
+                        supportingText = {
+                            nameError?.let {
+                                Text(it)
+                            }
+                        },
+                        singleLine = true
                     )
 
                     OutlinedTextField(
@@ -175,20 +186,45 @@ fun ExerciseScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (name.isNotBlank()) {
-                            if (editingExercise == null) {
-                                viewModel.addExercise(
-                                    name,
-                                    description
-                                )
-                            } else {
-                                viewModel.updateExercise(
-                                    editingExercise!!,
-                                    name,
-                                    description
-                                )
+                        // Führende und nachfolgende Leerzeichen entfernen
+                        val trimmedName = name.trim()
+                        // Prüfen, ob bereits eine andere Übung
+                        // mit diesem Namen existiert
+                        val duplicateExists = exercises.any { exercise ->
+                            exercise.name.equals(
+                                trimmedName,
+                                ignoreCase = true
+                            ) && exercise.id != editingExercise?.id
+                        }
+                        when {
+                            // Leere Namen verhindern
+                            trimmedName.isBlank() -> {
+                                nameError = "Bitte einen Namen eingeben."
                             }
-                            showDialog = false
+                            // Doppelte Namen verhindern
+                            duplicateExists -> {
+                                nameError =
+                                    "Eine Übung mit diesem Namen existiert bereits."
+                            }
+                            // Name ist gültig
+                            else -> {
+                                if (editingExercise == null) {
+                                    // Neue Übung anlegen
+                                    viewModel.addExercise(
+                                        trimmedName,
+                                        description
+                                    )
+                                } else {
+                                    // Vorhandene Übung aktualisieren
+                                    viewModel.updateExercise(
+                                        editingExercise!!,
+                                        trimmedName,
+                                        description
+                                    )
+                                }
+                                showDialog = false
+                                nameError = null
+                            }
                         }
                     }
                 ) {
