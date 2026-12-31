@@ -42,6 +42,7 @@ fun ExerciseScreen(
     }
 
     val exercises by viewModel.exercises.collectAsState()
+    var exerciseToDelete by remember { mutableStateOf<Exercise?>(null) }
 
     Column(
         modifier = Modifier
@@ -122,7 +123,7 @@ fun ExerciseScreen(
 
                         IconButton(
                             onClick = {
-                                viewModel.deleteExercise(exercise)
+                                exerciseToDelete = exercise
                             }
                         ) {
 
@@ -197,6 +198,33 @@ fun ExerciseScreen(
                 TextButton(
                     onClick = {
                         showDialog = false
+                    }
+                ) {
+                    Text("Abbrechen")
+                }
+            }
+        )
+    }
+
+    if (exerciseToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { exerciseToDelete = null },
+            title = { Text("Übung löschen") },
+            text = { Text("Soll die Übung '${exerciseToDelete!!.name}' wirklich gelöscht werden?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteExercise(exerciseToDelete!!)
+                        exerciseToDelete = null
+                    }
+                ) {
+                    Text("Löschen")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        exerciseToDelete = null
                     }
                 ) {
                     Text("Abbrechen")
