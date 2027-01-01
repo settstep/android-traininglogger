@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.settekorn.traininglogger.data.Exercise
+import com.settekorn.traininglogger.data.TrainingSession
 import com.settekorn.traininglogger.data.TrainingSet
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -125,6 +126,10 @@ class MigrationTest {
         assertEquals(
             listOf(Exercise(3, "Bankdrücken", "Flachbank")),
             database.exerciseDao().getAll().first()
+        )
+        assertEquals(
+            TrainingSession(id = 1, startedAt = 1000, finishedAt = 3000),
+            database.trainingDao().getFinished().first().single().session
         )
         assertEquals(
             TrainingSet(1, 1, 3, "Bankdrücken", 8, 62.5),

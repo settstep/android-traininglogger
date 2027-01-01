@@ -47,7 +47,8 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-// Version 3: Trainingspläne. Alle vorhandenen Tabellen bleiben unverändert.
+// Version 3: Trainingspläne. Trainings merken sich zusätzlich ihren Plan,
+// vorhandene Zeilen bleiben erhalten.
 val MIGRATION_2_3 = object : Migration(2, 3) {
 
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -78,6 +79,20 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
 
         db.execSQL(
             "CREATE INDEX IF NOT EXISTS `index_training_plan_exercises_exerciseId` ON `training_plan_exercises` (`exerciseId`)"
+        )
+
+        db.execSQL(
+            """
+            ALTER TABLE `training_sessions` ADD COLUMN `planId` INTEGER
+                REFERENCES `training_plans`(`id`)
+                    ON UPDATE NO ACTION ON DELETE SET NULL
+            """.trimIndent()
+        )
+        db.execSQL(
+            "ALTER TABLE `training_sessions` ADD COLUMN `planName` TEXT"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_training_sessions_planId` ON `training_sessions` (`planId`)"
         )
     }
 }

@@ -64,6 +64,8 @@ fun TrainingHistoryScreen(
                             style = MaterialTheme.typography.titleMedium
                         )
 
+                        training.session.planName?.let { Text(it) }
+
                         Text(
                             training.setsByExercise()
                                 .joinToString { it.last().exerciseName }
@@ -101,6 +103,12 @@ fun TrainingDetailScreen(
         )
 
         Column {
+            training.session.planName?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
             Text("Gestartet: ${formatDateTime(training.session.startedAt)}")
             training.session.finishedAt?.let {
                 Text("Beendet: ${formatDateTime(it)}")

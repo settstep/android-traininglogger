@@ -2,6 +2,7 @@ package com.settekorn.traininglogger.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.settekorn.traininglogger.data.TrainingPlan
 import com.settekorn.traininglogger.data.TrainingRepository
 import com.settekorn.traininglogger.data.TrainingSession
 import com.settekorn.traininglogger.data.TrainingSet
@@ -29,12 +30,16 @@ class TrainingViewModel(
                 emptyList()
             )
 
-    fun startTraining() {
+    // Ohne Plan startet ein freies Training
+    fun startTraining(
+        plan: TrainingPlan? = null
+    ) {
 
         viewModelScope.launch {
 
             repository.start(
-                System.currentTimeMillis()
+                System.currentTimeMillis(),
+                plan
             )
         }
     }

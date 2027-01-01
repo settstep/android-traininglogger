@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 fun HomeScreen(
     trainingActive: Boolean,
     onTrainingClick: () -> Unit,
+    onPlanTrainingClick: () -> Unit,
     onHistoryClick: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
@@ -44,6 +45,19 @@ fun HomeScreen(
             Text(
                 if (trainingActive) "Training fortsetzen" else "Training starten"
             )
+        }
+
+        // Es läuft immer höchstens ein Training
+        if (!trainingActive) {
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Button(
+                onClick = onPlanTrainingClick,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Trainingsplan starten")
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))

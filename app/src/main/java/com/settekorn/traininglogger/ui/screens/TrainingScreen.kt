@@ -36,18 +36,22 @@ import androidx.compose.ui.unit.dp
 import com.settekorn.traininglogger.data.Exercise
 import com.settekorn.traininglogger.data.TrainingSet
 import com.settekorn.traininglogger.viewmodel.ExerciseViewModel
+import com.settekorn.traininglogger.viewmodel.TrainingPlanViewModel
 import com.settekorn.traininglogger.viewmodel.TrainingViewModel
 
 @Composable
 fun TrainingScreen(
     viewModel: TrainingViewModel,
     exerciseViewModel: ExerciseViewModel,
+    planViewModel: TrainingPlanViewModel,
     onFinished: () -> Unit,
     onDiscarded: () -> Unit
 ) {
 
     val activeTraining by viewModel.activeTraining.collectAsState()
     val exercises by exerciseViewModel.exercises.collectAsState()
+
+    val plans by planViewModel.plans.collectAsState()
 
     var showExercisePicker by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
@@ -56,7 +60,17 @@ fun TrainingScreen(
 
     // Kurzzeitig leer, bis das Training aus der Datenbank geladen ist
     val training = activeTraining ?: return
-    val setsByExercise = training.setsByExercise()
+
+    // Übungen des Plans in ihrer Reihenfolge, auch ohne Sätze
+    val plannedExercises = plans
+        .find { it.plan.id == training.session.planId }
+        ?.exerciseIds.orEmpty()
+        .mapNotNull { id -> exercises.find { it.id == id } }
+    val plannedIds = plannedExercises.map { it.id }
+
+    // Zusätzlich gewählte Übungen stehen hinter denen des Plans
+    val otherSets = training.setsByExercise()
+        .filter { it.last().exerciseId !in plannedIds }
 
     Column(
         modifier = Modifier
@@ -72,6 +86,13 @@ fun TrainingScreen(
             style = MaterialTheme.typography.headlineMedium
         )
 
+        training.session.planName?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+
         Text("Gestartet: ${formatDateTime(training.session.startedAt)}")
 
         Button(
@@ -85,13 +106,39 @@ fun TrainingScreen(
             modifier = Modifier.weight(1f)
         ) {
 
-            if (setsByExercise.isEmpty()) {
+            items(plannedExercises) { exercise ->
+
+                val sets = training.sets
+                    .filter { it.exerciseId == exercise.id }
+                    .sortedBy { it.id }
+
+                if (sets.isEmpty()) {
+                    Text(
+                        text = exercise.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                } else {
+                    ExerciseSets(
+                        sets = sets,
+                        onDeleteSet = viewModel::deleteSet
+                    )
+                }
+
+                TextButton(
+                    onClick = { exerciseForSet = exercise }
+                ) {
+                    Text("+ Satz")
+                }
+            }
+
+            if (plannedExercises.isEmpty() && otherSets.isEmpty()) {
                 item {
                     Text("Noch keine Sätze eingetragen")
                 }
             }
 
-            items(setsByExercise) { sets ->
+            items(otherSets) { sets ->
 
                 val exercise = exercises.find {
                     it.id == sets.last().exerciseId

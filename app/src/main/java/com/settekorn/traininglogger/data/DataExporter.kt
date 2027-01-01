@@ -45,6 +45,9 @@ fun ExportData.toJson(exportedAt: Instant): String =
                 .put("startedAt", item.session.startedAt.toIsoTime())
                 // null: Training läuft noch
                 .put("finishedAt", item.session.finishedAt?.toIsoTime() ?: JSONObject.NULL)
+                // null: freies Training, planId auch nach dem Löschen des Plans
+                .put("planId", item.session.planId ?: JSONObject.NULL)
+                .put("planName", item.session.planName ?: JSONObject.NULL)
                 .put("sets", item.sets.sortedBy { it.id }.toJsonArray {
                     JSONObject()
                         // null: Übung wurde später gelöscht

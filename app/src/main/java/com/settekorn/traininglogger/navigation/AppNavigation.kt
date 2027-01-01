@@ -57,6 +57,16 @@ fun AppNavigation(
                     )
                 )
         )
+    val planViewModel: TrainingPlanViewModel =
+        viewModel(
+            factory =
+                TrainingPlanViewModelFactory(
+                    TrainingPlanRepository(
+                        database.trainingPlanDao()
+                    ),
+                    repository
+                )
+        )
 
     NavHost(
         navController = navController,
@@ -74,6 +84,9 @@ fun AppNavigation(
                     trainingViewModel.startTraining()
                     navController.navigate("training")
                 },
+                onPlanTrainingClick = {
+                    navController.navigate("start-plan")
+                },
                 onHistoryClick = {
                     navController.navigate("history")
                 },
@@ -83,10 +96,24 @@ fun AppNavigation(
             )
         }
 
+        composable("start-plan") {
+            TrainingPlanPickerScreen(
+                viewModel = planViewModel,
+                onPlanClick = { plan ->
+                    trainingViewModel.startTraining(plan)
+                    // Zurück führt vom Training direkt zur Startseite
+                    navController.navigate("training") {
+                        popUpTo("home")
+                    }
+                }
+            )
+        }
+
         composable("training") {
             TrainingScreen(
                 viewModel = trainingViewModel,
                 exerciseViewModel = exerciseViewModel,
+                planViewModel = planViewModel,
                 onFinished = {
                     navController.navigate("history") {
                         popUpTo("home")
@@ -170,16 +197,6 @@ fun AppNavigation(
         }
 
         composable("plans") {
-            val planViewModel: TrainingPlanViewModel =
-                viewModel(
-                    factory =
-                        TrainingPlanViewModelFactory(
-                            TrainingPlanRepository(
-                                database.trainingPlanDao()
-                            ),
-                            repository
-                        )
-                )
             TrainingPlanScreen(
                 viewModel = planViewModel
             )
