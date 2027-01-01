@@ -12,7 +12,9 @@ import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun HomeScreen(
+    trainingActive: Boolean,
     onTrainingClick: () -> Unit,
+    onHistoryClick: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -39,7 +41,18 @@ fun HomeScreen(
             onClick = onTrainingClick,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Training starten")
+            Text(
+                if (trainingActive) "Training fortsetzen" else "Training starten"
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(
+            onClick = onHistoryClick,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Bisherige Trainings")
         }
 
         Spacer(modifier = Modifier.height(16.dp))

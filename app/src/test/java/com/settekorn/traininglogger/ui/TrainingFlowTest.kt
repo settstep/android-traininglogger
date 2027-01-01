@@ -1,0 +1,57 @@
+package com.settekorn.traininglogger.ui
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.settekorn.traininglogger.MainActivity
+import com.settekorn.traininglogger.data.Exercise
+import com.settekorn.traininglogger.database.DatabaseProvider
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class TrainingFlowTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    private fun click(text: String) {
+        rule.waitUntilAtLeastOneExists(hasText(text), 10_000)
+        rule.onNodeWithText(text).performClick()
+    }
+
+    @Test
+    fun training_canBeStartedLoggedSavedAndSeenAgain() {
+
+        runBlocking {
+            DatabaseProvider.getDatabase(rule.activity)
+                .exerciseDao()
+                .insert(Exercise(name = "Bankdrücken", description = ""))
+        }
+
+        click("Training starten")
+        click("+ Übung auswählen")
+        click("Bankdrücken")
+        rule.onNodeWithText("Wiederholungen").performTextInput("8")
+        rule.onNodeWithText("Gewicht in kg (optional)").performTextInput("62,5")
+        click("Speichern")
+        rule.waitUntilAtLeastOneExists(hasText("Satz 1: 8 Wdh. × 62,5 kg"), 10_000)
+
+        // Der zweite Satz übernimmt die Werte des ersten
+        click("+ Satz")
+        click("Speichern")
+        rule.waitUntilAtLeastOneExists(hasText("Satz 2: 8 Wdh. × 62,5 kg"), 10_000)
+
+        click("Training speichern")
+        click("Bankdrücken")
+        rule.waitUntilAtLeastOneExists(hasText("Beendet:", substring = true), 10_000)
+        rule.onNodeWithText("Satz 2: 8 Wdh. × 62,5 kg").assertExists()
+    }
+}

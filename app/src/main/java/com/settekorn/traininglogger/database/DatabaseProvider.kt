@@ -18,7 +18,9 @@ object DatabaseProvider {
                 context.applicationContext,
                 AppDatabase::class.java,
                 "training_logger.db"
-            ).build()
+            )
+                .addMigrations(MIGRATION_1_2)
+                .build()
 
             INSTANCE = instance
 
