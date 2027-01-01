@@ -3,6 +3,7 @@ package com.settekorn.traininglogger.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.*
@@ -17,7 +18,7 @@ import com.settekorn.traininglogger.viewmodel.TrainingViewModel
 import com.settekorn.traininglogger.viewmodel.TrainingViewModelFactory
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val database =
@@ -45,7 +46,8 @@ fun AppNavigation() {
 
     NavHost(
         navController = navController,
-        startDestination = "home"
+        startDestination = "home",
+        modifier = modifier
     ) {
 
         composable("home") {
