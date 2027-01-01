@@ -25,8 +25,11 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
                 `sessionId` INTEGER NOT NULL,
                 `exerciseId` INTEGER,
                 `exerciseName` TEXT NOT NULL,
-                `repetitions` INTEGER NOT NULL,
+                `repetitions` INTEGER,
                 `weight` REAL,
+                `durationSeconds` INTEGER,
+                `distanceMeters` INTEGER,
+                `notes` TEXT,
                 FOREIGN KEY(`sessionId`) REFERENCES `training_sessions`(`id`)
                     ON UPDATE NO ACTION ON DELETE CASCADE,
                 FOREIGN KEY(`exerciseId`) REFERENCES `exercises`(`id`)

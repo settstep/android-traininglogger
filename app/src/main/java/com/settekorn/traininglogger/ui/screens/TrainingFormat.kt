@@ -16,25 +16,51 @@ fun parseWeight(text: String): Double? =
         ?.replace(',', '.')
         ?.toDouble()
 
-fun parseRepetitions(text: String): Int? =
+// Ganze Zahl im erlaubten Bereich, null bei ungültiger Eingabe
+fun parseNumber(text: String, range: IntRange): Int? =
     text.trim()
         .toIntOrNull()
-        ?.takeIf { it in 1..999 }
+        ?.takeIf { it in range }
 
-fun formatWeight(weight: Double): String =
+private fun formatDecimal(value: Double): String =
     NumberFormat.getInstance(Locale.GERMANY)
         .apply {
             isGroupingUsed = false
-            maximumFractionDigits = 2
+            maximumFractionDigits = 3
         }
-        .format(weight)
+        .format(value)
 
-fun formatSet(set: TrainingSet): String =
-    if (set.weight == null) {
-        "${set.repetitions} Wdh."
+fun formatWeight(weight: Double): String =
+    formatDecimal(weight)
+
+fun formatDuration(seconds: Int): String =
+    if (seconds < 60) {
+        "$seconds Sek."
     } else {
-        "${set.repetitions} Wdh. × ${formatWeight(set.weight)} kg"
+        "%d:%02d Min.".format(Locale.GERMANY, seconds / 60, seconds % 60)
     }
+
+fun formatDistance(meters: Int): String =
+    if (meters < 1000) {
+        "$meters m"
+    } else {
+        "${formatDecimal(meters / 1000.0)} km"
+    }
+
+// Nur eingetragene Werte, Notizen werden getrennt angezeigt
+fun formatSet(set: TrainingSet): String {
+
+    val load = listOfNotNull(
+        set.repetitions?.let { "$it Wdh." },
+        set.weight?.let { "${formatWeight(it)} kg" }
+    ).joinToString(" × ")
+
+    return listOfNotNull(
+        load.ifEmpty { null },
+        set.durationSeconds?.let { formatDuration(it) },
+        set.distanceMeters?.let { formatDistance(it) }
+    ).joinToString(", ")
+}
 
 fun formatDateTime(
     millis: Long,

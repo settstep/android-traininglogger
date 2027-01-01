@@ -14,9 +14,13 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
+// Höher als der Standard von Robolectric, damit alle Felder Platz haben.
+// Bei 390 dp Breite berechnet Robolectric Dialoge mit Textfeldern endlos neu.
+@Config(qualifiers = "w320dp-h800dp")
 class TrainingFlowTest {
 
     @get:Rule
@@ -39,19 +43,28 @@ class TrainingFlowTest {
         click("Training starten")
         click("+ Übung auswählen")
         click("Bankdrücken")
-        rule.onNodeWithText("Wiederholungen").performTextInput("8")
-        rule.onNodeWithText("Gewicht in kg (optional)").performTextInput("62,5")
+        // Ganz ohne Werte wird kein Satz gespeichert
         click("Speichern")
-        rule.waitUntilAtLeastOneExists(hasText("Satz 1: 8 Wdh. × 62,5 kg"), 10_000)
+        rule.onNodeWithText("Bitte Wiederholungen, Zeit oder Distanz eingeben.").assertExists()
+
+        rule.onNodeWithText("Wiederholungen").performTextInput("8")
+        rule.onNodeWithText("Gewicht in kg").performTextInput("62,5")
+        rule.onNodeWithText("Minuten").performTextInput("1")
+        rule.onNodeWithText("Sekunden").performTextInput("30")
+        rule.onNodeWithText("Distanz in m").performTextInput("20")
+        rule.onNodeWithText("Notizen").performTextInput("Enger Griff")
+        click("Speichern")
+        rule.waitUntilAtLeastOneExists(hasText("Satz 1: 8 Wdh. × 62,5 kg, 1:30 Min., 20 m"), 10_000)
 
         // Der zweite Satz übernimmt die Werte des ersten
         click("+ Satz")
         click("Speichern")
-        rule.waitUntilAtLeastOneExists(hasText("Satz 2: 8 Wdh. × 62,5 kg"), 10_000)
+        rule.waitUntilAtLeastOneExists(hasText("Satz 2: 8 Wdh. × 62,5 kg, 1:30 Min., 20 m"), 10_000)
 
         click("Training speichern")
         click("Bankdrücken")
         rule.waitUntilAtLeastOneExists(hasText("Beendet:", substring = true), 10_000)
-        rule.onNodeWithText("Satz 2: 8 Wdh. × 62,5 kg").assertExists()
+        rule.onNodeWithText("Satz 2: 8 Wdh. × 62,5 kg, 1:30 Min., 20 m").assertExists()
+        rule.onNodeWithText("Enger Griff").assertExists()
     }
 }

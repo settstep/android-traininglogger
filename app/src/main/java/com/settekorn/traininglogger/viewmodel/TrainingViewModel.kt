@@ -40,24 +40,12 @@ class TrainingViewModel(
     }
 
     fun addSet(
-        sessionId: Long,
-        exerciseId: Long,
-        exerciseName: String,
-        repetitions: Int,
-        weight: Double?
+        set: TrainingSet
     ) {
 
         viewModelScope.launch {
 
-            repository.insertSet(
-                TrainingSet(
-                    sessionId = sessionId,
-                    exerciseId = exerciseId,
-                    exerciseName = exerciseName,
-                    repetitions = repetitions,
-                    weight = weight
-                )
-            )
+            repository.insertSet(set)
         }
     }
 
