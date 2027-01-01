@@ -35,7 +35,11 @@ data class TrainingSet(
     // Name zum Zeitpunkt des Trainings, damit der Verlauf
     // auch nach dem Löschen der Übung lesbar bleibt
     val exerciseName: String,
-    val repetitions: Int,
-    // Gewicht in kg, null bei Übungen ohne Zusatzgewicht
-    val weight: Double?
+    // Alle Werte sind optional, null bedeutet: nicht eingetragen
+    val repetitions: Int? = null,
+    // Gewicht in kg
+    val weight: Double? = null,
+    val durationSeconds: Int? = null,
+    val distanceMeters: Int? = null,
+    val notes: String? = null
 )

@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -143,18 +145,13 @@ fun TrainingScreen(
 
     exerciseForSet?.let { exercise ->
         SetDialog(
+            sessionId = training.session.id,
             exercise = exercise,
             previousSet = training.sets
                 .filter { it.exerciseId == exercise.id }
                 .maxByOrNull { it.id },
-            onSave = { repetitions, weight ->
-                viewModel.addSet(
-                    training.session.id,
-                    exercise.id,
-                    exercise.name,
-                    repetitions,
-                    weight
-                )
+            onSave = { set ->
+                viewModel.addSet(set)
                 exerciseForSet = null
             },
             onDismiss = { exerciseForSet = null }
@@ -213,10 +210,19 @@ fun ExerciseSets(
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
-                Text(
-                    text = "Satz ${index + 1}: ${formatSet(set)}",
+                Column(
                     modifier = Modifier.weight(1f)
-                )
+                ) {
+
+                    Text("Satz ${index + 1}: ${formatSet(set)}")
+
+                    set.notes?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
 
                 if (onDeleteSet != null) {
                     IconButton(
@@ -282,21 +288,41 @@ private fun ExercisePickerDialog(
 
 @Composable
 private fun SetDialog(
+    sessionId: Long,
     exercise: Exercise,
     previousSet: TrainingSet?,
-    onSave: (Int, Double?) -> Unit,
+    onSave: (TrainingSet) -> Unit,
     onDismiss: () -> Unit
 ) {
 
-    // Werte des letzten Satzes als Vorschlag übernehmen
+    // Werte des letzten Satzes als Vorschlag übernehmen, Notizen nicht
     var repetitions by remember {
         mutableStateOf(previousSet?.repetitions?.toString() ?: "")
     }
     var weight by remember {
         mutableStateOf(previousSet?.weight?.let { formatWeight(it) } ?: "")
     }
-    var repetitionsError by remember { mutableStateOf<String?>(null) }
-    var weightError by remember { mutableStateOf<String?>(null) }
+    var minutes by remember {
+        mutableStateOf(
+            previousSet?.durationSeconds
+                ?.let { it / 60 }
+                ?.takeIf { it > 0 }
+                ?.toString() ?: ""
+        )
+    }
+    var seconds by remember {
+        mutableStateOf(
+            previousSet?.durationSeconds
+                ?.let { it % 60 }
+                ?.takeIf { it > 0 }
+                ?.toString() ?: ""
+        )
+    }
+    var distance by remember {
+        mutableStateOf(previousSet?.distanceMeters?.toString() ?: "")
+    }
+    var notes by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -304,59 +330,126 @@ private fun SetDialog(
         text = {
 
             Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
 
-                OutlinedTextField(
+                // Oben, damit die Meldung auch bei offener Tastatur sichtbar ist
+                error?.let {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                NumberField(
+                    label = "Wiederholungen",
                     value = repetitions,
                     onValueChange = {
                         repetitions = it
-                        repetitionsError = null
+                        error = null
                     },
-                    label = { Text("Wiederholungen") },
-                    isError = repetitionsError != null,
-                    supportingText = {
-                        repetitionsError?.let { Text(it) }
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number
-                    ),
-                    singleLine = true
+                    modifier = Modifier.fillMaxWidth()
                 )
 
-                OutlinedTextField(
+                NumberField(
+                    label = "Gewicht in kg",
                     value = weight,
                     onValueChange = {
                         weight = it
-                        weightError = null
+                        error = null
                     },
-                    label = { Text("Gewicht in kg (optional)") },
-                    isError = weightError != null,
-                    supportingText = {
-                        weightError?.let { Text(it) }
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardType = KeyboardType.Decimal
+                )
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+
+                    NumberField(
+                        label = "Minuten",
+                        value = minutes,
+                        onValueChange = {
+                            minutes = it
+                            error = null
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    NumberField(
+                        label = "Sekunden",
+                        value = seconds,
+                        onValueChange = {
+                            seconds = it
+                            error = null
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                NumberField(
+                    label = "Distanz in m",
+                    value = distance,
+                    onValueChange = {
+                        distance = it
+                        error = null
                     },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal
-                    ),
-                    singleLine = true
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("Notizen") },
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    val parsedRepetitions = parseRepetitions(repetitions)
+                    val parsedRepetitions = parseNumber(repetitions, 1..999)
                     val parsedWeight = parseWeight(weight)
+                    val parsedMinutes = parseNumber(minutes, 0..999)
+                    val parsedSeconds = parseNumber(seconds, 0..999)
+                    val parsedDistance = parseNumber(distance, 1..999_999)
+                    val duration = (parsedMinutes ?: 0) * 60 + (parsedSeconds ?: 0)
 
-                    if (parsedRepetitions == null) {
-                        repetitionsError = "Bitte eine Zahl von 1 bis 999 eingeben."
+                    // Leere Felder sind erlaubt, ungültige Eingaben nicht
+                    error = when {
+                        repetitions.isNotBlank() && parsedRepetitions == null ->
+                            "Bitte gültige Wiederholungen eingeben."
+
+                        weight.isNotBlank() && parsedWeight == null ->
+                            "Bitte ein gültiges Gewicht eingeben."
+
+                        minutes.isNotBlank() && parsedMinutes == null ||
+                            seconds.isNotBlank() && parsedSeconds == null ->
+                            "Bitte eine gültige Zeit eingeben."
+
+                        distance.isNotBlank() && parsedDistance == null ->
+                            "Bitte eine gültige Distanz in ganzen Metern eingeben."
+
+                        parsedRepetitions == null && duration == 0 && parsedDistance == null ->
+                            "Bitte Wiederholungen, Zeit oder Distanz eingeben."
+
+                        else -> null
                     }
-                    // Ein leeres Feld bedeutet: ohne Gewicht
-                    if (weight.isNotBlank() && parsedWeight == null) {
-                        weightError = "Bitte ein gültiges Gewicht eingeben."
-                    }
-                    if (parsedRepetitions != null && weightError == null) {
-                        onSave(parsedRepetitions, parsedWeight)
+
+                    if (error == null) {
+                        onSave(
+                            TrainingSet(
+                                sessionId = sessionId,
+                                exerciseId = exercise.id,
+                                exerciseName = exercise.name,
+                                repetitions = parsedRepetitions,
+                                weight = parsedWeight,
+                                durationSeconds = duration.takeIf { it > 0 },
+                                distanceMeters = parsedDistance,
+                                notes = notes.trim().ifEmpty { null }
+                            )
+                        )
                     }
                 }
             ) {
@@ -368,5 +461,24 @@ private fun SetDialog(
                 Text("Abbrechen")
             }
         }
+    )
+}
+
+@Composable
+private fun NumberField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    keyboardType: KeyboardType = KeyboardType.Number
+) {
+
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        singleLine = true,
+        modifier = modifier
     )
 }
