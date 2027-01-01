@@ -37,7 +37,13 @@ android {
     }
     testOptions {
         unitTests {
+            // Robolectric needs the merged app resources
             isIncludeAndroidResources = true
+            all {
+                // Show the full failure in the GitHub log
+                it.testLogging.exceptionFormat =
+                    org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            }
         }
     }
 }

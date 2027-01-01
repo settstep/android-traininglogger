@@ -43,7 +43,7 @@ class PlanTrainingTest {
             }
             database.trainingPlanDao().save(TrainingPlan(name = "Ganzkörper"), listOf(3, 1))
         }
-        compose.setContent { AppNavigation(database) }
+        compose.setContent { AppNavigation(database = database) }
 
         click("Trainingsplan starten")
         waitFor("Rudern, Bankdrücken")

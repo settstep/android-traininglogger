@@ -149,7 +149,9 @@ fun ExerciseScreen(
             },
 
             title = {
-                Text("Neue Übung")
+                Text(
+                    if (editingExercise == null) "Neue Übung" else "Übung bearbeiten"
+                )
             },
 
             text = {

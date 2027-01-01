@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.*
@@ -31,6 +32,7 @@ import java.time.LocalDate
 
 @Composable
 fun AppNavigation(
+    modifier: Modifier = Modifier,
     // In Tests austauschbar
     database: AppDatabase =
         DatabaseProvider.getDatabase(LocalContext.current)
@@ -70,7 +72,8 @@ fun AppNavigation(
 
     NavHost(
         navController = navController,
-        startDestination = "home"
+        startDestination = "home",
+        modifier = modifier
     ) {
 
         composable("home") {

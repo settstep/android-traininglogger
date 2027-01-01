@@ -81,7 +81,7 @@ class SettingsButtonsTest {
                     override val activityResultRegistry = picker
                 }
             ) {
-                AppNavigation(database)
+                AppNavigation(database = database)
             }
         }
         compose.onNodeWithText("Einstellungen").performClick()
