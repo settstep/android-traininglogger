@@ -39,6 +39,12 @@ android {
         unitTests {
             // Robolectric needs the merged app resources
             isIncludeAndroidResources = true
+            all {
+                // The default of 512 MB is too little for Compose screen tests
+                it.maxHeapSize = "2g"
+                it.testLogging.exceptionFormat =
+                    org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            }
         }
     }
 }
