@@ -68,7 +68,7 @@ class SettingsButtonsTest {
             val trainings = database.trainingDao()
             trainings.startIfNoneActive(0)
             trainings.insertSet(TrainingSet(sessionId = 1, exerciseId = 1, exerciseName = "Kniebeuge", repetitions = 8, weight = 62.5))
-            trainings.insertSet(TrainingSet(sessionId = 1, exerciseId = null, exerciseName = "Gelöscht", repetitions = 12, weight = null))
+            trainings.insertSet(TrainingSet(sessionId = 1, exerciseId = null, exerciseName = "Gelöscht", repetitions = null, weight = null, durationSeconds = 90, distanceMeters = 400, notes = "locker"))
             trainings.finish(1, 60_000)
             trainings.startIfNoneActive(120_000)
         }
@@ -120,6 +120,11 @@ class SettingsButtonsTest {
         assertEquals("Gelöscht", sets.getJSONObject(1).getString("exerciseName"))
         assertTrue(sets.getJSONObject(1).isNull("exerciseId"))
         assertTrue(sets.getJSONObject(1).isNull("weightKg"))
+        assertTrue(sets.getJSONObject(1).isNull("repetitions"))
+        assertEquals(90, sets.getJSONObject(1).getInt("durationSeconds"))
+        assertEquals(400, sets.getJSONObject(1).getInt("distanceMeters"))
+        assertEquals("locker", sets.getJSONObject(1).getString("notes"))
+        assertTrue(sets.getJSONObject(0).isNull("notes"))
 
         compose.onNodeWithText("Trainingspläne verwalten").performClick()
         compose.onNodeWithText("+ Neuer Trainingsplan").assertIsDisplayed()

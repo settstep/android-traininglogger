@@ -50,9 +50,12 @@ fun ExportData.toJson(exportedAt: Instant): String =
                         // null: Übung wurde später gelöscht
                         .put("exerciseId", it.exerciseId ?: JSONObject.NULL)
                         .put("exerciseName", it.exerciseName)
-                        .put("repetitions", it.repetitions)
-                        // null: ohne Zusatzgewicht
+                        // null: nicht angegeben
+                        .put("repetitions", it.repetitions ?: JSONObject.NULL)
                         .put("weightKg", it.weight ?: JSONObject.NULL)
+                        .put("durationSeconds", it.durationSeconds ?: JSONObject.NULL)
+                        .put("distanceMeters", it.distanceMeters ?: JSONObject.NULL)
+                        .put("notes", it.notes ?: JSONObject.NULL)
                 })
         })
         .toString(2)

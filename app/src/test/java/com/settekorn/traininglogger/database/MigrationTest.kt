@@ -111,7 +111,10 @@ class MigrationTest {
             }
             db.execSQL("INSERT INTO exercises VALUES (3, 'Bankdrücken', 'Flachbank')")
             db.execSQL("INSERT INTO training_sessions VALUES (1, 1000, 3000)")
-            db.execSQL("INSERT INTO training_sets VALUES (1, 1, 3, 'Bankdrücken', 8, 62.5)")
+            db.execSQL(
+                "INSERT INTO training_sets (id, sessionId, exerciseId, exerciseName, repetitions, weight) " +
+                    "VALUES (1, 1, 3, 'Bankdrücken', 8, 62.5)"
+            )
             db.version = 2
         }
 
