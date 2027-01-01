@@ -25,9 +25,19 @@ interface TrainingDao {
 
     // Es läuft immer höchstens ein Training
     @Transaction
-    suspend fun startIfNoneActive(startedAt: Long) {
+    suspend fun startIfNoneActive(
+        startedAt: Long,
+        planId: Long? = null,
+        planName: String? = null
+    ) {
         if (countActive() == 0) {
-            insertSession(TrainingSession(startedAt = startedAt))
+            insertSession(
+                TrainingSession(
+                    startedAt = startedAt,
+                    planId = planId,
+                    planName = planName
+                )
+            )
         }
     }
 
