@@ -8,10 +8,13 @@ import com.settekorn.traininglogger.data.Exercise
 import com.settekorn.traininglogger.data.TrainingSet
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class MigrationTest {
@@ -35,7 +38,7 @@ class MigrationTest {
         }
 
         return Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
     }
 
@@ -81,6 +84,49 @@ class MigrationTest {
         assertNull(set.exerciseId)
         assertEquals("Bankdrücken", set.exerciseName)
         assertEquals(62.5, set.weight!!, 0.0)
+        database.close()
+    }
+
+    // Stand von Version 2: Übungen und Trainings sind schon vorhanden
+    @Test
+    fun migrationFromVersion2_keepsExercisesAndTrainings() = runBlocking {
+
+        context.deleteDatabase(name)
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            val schema = JSONObject(
+                File("schemas/${AppDatabase::class.java.name}/2.json").readText()
+            ).getJSONObject("database")
+            val entities = schema.getJSONArray("entities")
+            for (i in 0 until entities.length()) {
+                val entity = entities.getJSONObject(i)
+                val table = entity.getString("tableName")
+                val indices = entity.optJSONArray("indices") ?: JSONArray()
+                val statements = listOf(entity.getString("createSql")) +
+                    (0 until indices.length()).map {
+                        indices.getJSONObject(it).getString("createSql")
+                    }
+                statements.forEach {
+                    db.execSQL(it.replace("\${TABLE_NAME}", table))
+                }
+            }
+            db.execSQL("INSERT INTO exercises VALUES (3, 'Bankdrücken', 'Flachbank')")
+            db.execSQL("INSERT INTO training_sessions VALUES (1, 1000, 3000)")
+            db.execSQL("INSERT INTO training_sets VALUES (1, 1, 3, 'Bankdrücken', 8, 62.5)")
+            db.version = 2
+        }
+
+        val database = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .build()
+
+        assertEquals(
+            listOf(Exercise(3, "Bankdrücken", "Flachbank")),
+            database.exerciseDao().getAll().first()
+        )
+        assertEquals(
+            TrainingSet(1, 1, 3, "Bankdrücken", 8, 62.5),
+            database.trainingDao().getFinished().first().single().sets.single()
+        )
         database.close()
     }
 }

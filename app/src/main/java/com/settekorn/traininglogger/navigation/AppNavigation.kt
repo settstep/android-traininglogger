@@ -1,27 +1,42 @@
 package com.settekorn.traininglogger.navigation
 
+import android.content.ActivityNotFoundException
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.*
+import com.settekorn.traininglogger.database.AppDatabase
 import com.settekorn.traininglogger.database.DatabaseProvider
+import com.settekorn.traininglogger.data.DataExporter
 import com.settekorn.traininglogger.data.ExerciseRepository
 import com.settekorn.traininglogger.data.TrainingRepository
+import com.settekorn.traininglogger.data.TrainingPlanRepository
 import com.settekorn.traininglogger.ui.screens.*
 import com.settekorn.traininglogger.ui.screens.ExerciseScreen
 import com.settekorn.traininglogger.viewmodel.ExerciseViewModel
 import com.settekorn.traininglogger.viewmodel.ExerciseViewModelFactory
 import com.settekorn.traininglogger.viewmodel.TrainingViewModel
 import com.settekorn.traininglogger.viewmodel.TrainingViewModelFactory
+import com.settekorn.traininglogger.viewmodel.ExportViewModel
+import com.settekorn.traininglogger.viewmodel.ExportViewModelFactory
+import com.settekorn.traininglogger.viewmodel.TrainingPlanViewModel
+import com.settekorn.traininglogger.viewmodel.TrainingPlanViewModelFactory
+import java.time.LocalDate
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    // In Tests austauschbar
+    database: AppDatabase =
+        DatabaseProvider.getDatabase(LocalContext.current)
+) {
     val navController = rememberNavController()
     val context = LocalContext.current
-    val database =
-        DatabaseProvider.getDatabase(context)
     val repository =
         ExerciseRepository(
             database.exerciseDao()
@@ -102,9 +117,47 @@ fun AppNavigation() {
         }
 
         composable("settings") {
+            val exportViewModel: ExportViewModel =
+                viewModel(
+                    factory =
+                        ExportViewModelFactory(
+                            DataExporter(database),
+                            context.applicationContext.contentResolver
+                        )
+                )
+            val exportMessage by exportViewModel.message.collectAsState()
+
+            LaunchedEffect(exportMessage) {
+                exportMessage?.let {
+                    Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                    exportViewModel.messageShown()
+                }
+            }
+
+            // Der Nutzer wählt Speicherort und Dateinamen selbst
+            val exportLauncher =
+                rememberLauncherForActivityResult(
+                    ActivityResultContracts.CreateDocument("application/json")
+                ) { uri ->
+                    // null bedeutet: Auswahl abgebrochen
+                    uri?.let { exportViewModel.export(it) }
+                }
+
             SettingsScreen(
                 onExercisesClick = {
                     navController.navigate("exercises")
+                },
+                onPlansClick = {
+                    navController.navigate("plans")
+                },
+                onExportClick = {
+                    try {
+                        exportLauncher.launch(
+                            "traininglogger-export-${LocalDate.now()}.json"
+                        )
+                    } catch (_: ActivityNotFoundException) {
+                        exportViewModel.showNoFilePicker()
+                    }
                 }
             )
         }
@@ -114,6 +167,22 @@ fun AppNavigation() {
                 viewModel = exerciseViewModel
             )
 
+        }
+
+        composable("plans") {
+            val planViewModel: TrainingPlanViewModel =
+                viewModel(
+                    factory =
+                        TrainingPlanViewModelFactory(
+                            TrainingPlanRepository(
+                                database.trainingPlanDao()
+                            ),
+                            repository
+                        )
+                )
+            TrainingPlanScreen(
+                viewModel = planViewModel
+            )
         }
     }
 }

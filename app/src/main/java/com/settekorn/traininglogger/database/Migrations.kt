@@ -43,3 +43,38 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
     }
 }
+
+// Version 3: Trainingspläne. Alle vorhandenen Tabellen bleiben unverändert.
+val MIGRATION_2_3 = object : Migration(2, 3) {
+
+    override fun migrate(db: SupportSQLiteDatabase) {
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `training_plans` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `name` TEXT NOT NULL
+            )
+            """.trimIndent()
+        )
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `training_plan_exercises` (
+                `planId` INTEGER NOT NULL,
+                `exerciseId` INTEGER NOT NULL,
+                `position` INTEGER NOT NULL,
+                PRIMARY KEY(`planId`, `exerciseId`),
+                FOREIGN KEY(`planId`) REFERENCES `training_plans`(`id`)
+                    ON UPDATE NO ACTION ON DELETE CASCADE,
+                FOREIGN KEY(`exerciseId`) REFERENCES `exercises`(`id`)
+                    ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+            """.trimIndent()
+        )
+
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_training_plan_exercises_exerciseId` ON `training_plan_exercises` (`exerciseId`)"
+        )
+    }
+}

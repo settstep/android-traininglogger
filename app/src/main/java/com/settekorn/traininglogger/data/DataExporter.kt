@@ -1,0 +1,64 @@
+package com.settekorn.traininglogger.data
+
+import com.settekorn.traininglogger.database.AppDatabase
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+
+data class ExportData(
+    val exercises: List<Exercise>,
+    val plans: List<TrainingPlanWithExercises>,
+    val sessions: List<TrainingSessionWithSets>
+)
+
+class DataExporter(
+    private val database: AppDatabase
+) {
+
+    suspend fun createJson(): String =
+        database.exportDao().readAll().toJson(Instant.now())
+}
+
+// Bei inkompatiblen Änderungen am Aufbau erhöhen
+private const val EXPORT_FORMAT_VERSION = 1
+
+fun ExportData.toJson(exportedAt: Instant): String =
+    JSONObject()
+        .put("format", "traininglogger-export")
+        .put("formatVersion", EXPORT_FORMAT_VERSION)
+        .put("exportedAt", exportedAt.toString())
+        .put("exercises", exercises.toJsonArray {
+            JSONObject()
+                .put("id", it.id)
+                .put("name", it.name)
+                .put("description", it.description)
+        })
+        .put("trainingPlans", plans.toJsonArray {
+            JSONObject()
+                .put("id", it.plan.id)
+                .put("name", it.plan.name)
+                .put("exerciseIds", JSONArray(it.exerciseIds))
+        })
+        .put("trainingSessions", sessions.toJsonArray { item ->
+            JSONObject()
+                .put("id", item.session.id)
+                .put("startedAt", item.session.startedAt.toIsoTime())
+                // null: Training läuft noch
+                .put("finishedAt", item.session.finishedAt?.toIsoTime() ?: JSONObject.NULL)
+                .put("sets", item.sets.sortedBy { it.id }.toJsonArray {
+                    JSONObject()
+                        // null: Übung wurde später gelöscht
+                        .put("exerciseId", it.exerciseId ?: JSONObject.NULL)
+                        .put("exerciseName", it.exerciseName)
+                        .put("repetitions", it.repetitions)
+                        // null: ohne Zusatzgewicht
+                        .put("weightKg", it.weight ?: JSONObject.NULL)
+                })
+        })
+        .toString(2)
+
+private fun Long.toIsoTime(): String =
+    Instant.ofEpochMilli(this).toString()
+
+private fun <T> List<T>.toJsonArray(transform: (T) -> JSONObject): JSONArray =
+    JSONArray(map(transform))
