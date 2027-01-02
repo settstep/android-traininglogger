@@ -16,12 +16,12 @@ interface ExportDao {
     @Query("SELECT * FROM training_plans ORDER BY id")
     suspend fun getPlans(): List<TrainingPlanWithExercises>
 
-    // Auch ein noch laufendes Training gehört zum Export
+    // A training that is still running is exported as well
     @Transaction
     @Query("SELECT * FROM training_sessions ORDER BY startedAt")
     suspend fun getSessions(): List<TrainingSessionWithSets>
 
-    // Eine Transaktion, damit alle Listen denselben Stand zeigen
+    // One transaction, so that all lists show the same state
     @Transaction
     suspend fun readAll(): ExportData =
         ExportData(

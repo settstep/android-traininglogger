@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
             TrainingLoggerTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
-                    // Platz für Statusleiste, Navigationsleiste und Display-Aussparung lassen
+                    // Leave room for the status bar, navigation bar and display cutout
                     contentWindowInsets = WindowInsets.safeDrawing
                 ) { innerPadding ->
                     AppNavigation(

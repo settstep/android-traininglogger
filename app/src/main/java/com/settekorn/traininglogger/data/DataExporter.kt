@@ -4,6 +4,7 @@ import com.settekorn.traininglogger.database.AppDatabase
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.util.Locale
 
 data class ExportData(
     val exercises: List<Exercise>,
@@ -19,8 +20,8 @@ class DataExporter(
         database.exportDao().readAll().toJson(Instant.now())
 }
 
-// Bei inkompatiblen Änderungen am Aufbau erhöhen
-private const val EXPORT_FORMAT_VERSION = 1
+// Increase on incompatible changes to the structure
+private const val EXPORT_FORMAT_VERSION = 2
 
 fun ExportData.toJson(exportedAt: Instant): String =
     JSONObject()
@@ -37,23 +38,41 @@ fun ExportData.toJson(exportedAt: Instant): String =
             JSONObject()
                 .put("id", it.plan.id)
                 .put("name", it.plan.name)
-                .put("exerciseIds", JSONArray(it.exerciseIds))
+                // In plan order, for times and repetitions 0 means: none
+                .put("exercises", it.sortedEntries.toJsonArray { entry ->
+                    JSONObject()
+                        .put("planEntryId", entry.id)
+                        .put("exerciseId", entry.exerciseId)
+                        .put("sets", entry.sets)
+                        .put("repetitions", entry.repetitions)
+                        .put("durationSeconds", entry.durationSeconds)
+                        .put("warmUpSeconds", entry.warmUpSeconds)
+                        .put("restSeconds", entry.restSeconds)
+                        .put("color", "#%06X".format(Locale.ROOT, entry.color and 0xFFFFFF))
+                        .put("countdown", entry.countdown)
+                        .put("announcement", entry.announcement)
+                        .put("sound", entry.sound)
+                        .put("autoStartNext", entry.autoStartNext)
+                        .put("shortText", entry.shortText)
+                })
         })
         .put("trainingSessions", sessions.toJsonArray { item ->
             JSONObject()
                 .put("id", item.session.id)
                 .put("startedAt", item.session.startedAt.toIsoTime())
-                // null: Training läuft noch
+                // null: training is still running
                 .put("finishedAt", item.session.finishedAt?.toIsoTime() ?: JSONObject.NULL)
-                // null: freies Training, planId auch nach dem Löschen des Plans
+                // null: free training, planId also after the plan was deleted
                 .put("planId", item.session.planId ?: JSONObject.NULL)
                 .put("planName", item.session.planName ?: JSONObject.NULL)
                 .put("sets", item.sets.sortedBy { it.id }.toJsonArray {
                     JSONObject()
-                        // null: Übung wurde später gelöscht
+                        // null: free training
+                        .put("planEntryId", it.planEntryId ?: JSONObject.NULL)
+                        // null: exercise was deleted later
                         .put("exerciseId", it.exerciseId ?: JSONObject.NULL)
                         .put("exerciseName", it.exerciseName)
-                        // null: nicht angegeben
+                        // null: not entered
                         .put("repetitions", it.repetitions ?: JSONObject.NULL)
                         .put("weightKg", it.weight ?: JSONObject.NULL)
                         .put("durationSeconds", it.durationSeconds ?: JSONObject.NULL)

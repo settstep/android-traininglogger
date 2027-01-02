@@ -26,6 +26,8 @@ import com.settekorn.traininglogger.viewmodel.TrainingViewModel
 import com.settekorn.traininglogger.viewmodel.TrainingViewModelFactory
 import com.settekorn.traininglogger.viewmodel.ExportViewModel
 import com.settekorn.traininglogger.viewmodel.ExportViewModelFactory
+import com.settekorn.traininglogger.viewmodel.PlanEditorViewModel
+import com.settekorn.traininglogger.viewmodel.PlanEditorViewModelFactory
 import com.settekorn.traininglogger.viewmodel.TrainingPlanViewModel
 import com.settekorn.traininglogger.viewmodel.TrainingPlanViewModelFactory
 import java.time.LocalDate
@@ -33,7 +35,7 @@ import java.time.LocalDate
 @Composable
 fun AppNavigation(
     modifier: Modifier = Modifier,
-    // In Tests austauschbar
+    // Replaceable in tests
     database: AppDatabase =
         DatabaseProvider.getDatabase(LocalContext.current)
 ) {
@@ -103,12 +105,12 @@ fun AppNavigation(
                 viewModel = planViewModel,
                 onPlanClick = { plan ->
                     trainingViewModel.startTraining(plan)
-                    // Zurück führt vom Training direkt zur Startseite
+                    // Back leads from the training straight to the home screen
                     navController.navigate("training") {
                         popUpTo("home")
                     }
                 },
-                // Zurück führt wieder zur Auswahl, dann mit dem neuen Plan
+                // Back returns to the selection, then with the new plan
                 onManagePlansClick = {
                     navController.navigate("plans")
                 }
@@ -167,12 +169,12 @@ fun AppNavigation(
                 }
             }
 
-            // Der Nutzer wählt Speicherort und Dateinamen selbst
+            // The user chooses the location and file name
             val exportLauncher =
                 rememberLauncherForActivityResult(
                     ActivityResultContracts.CreateDocument("application/json")
                 ) { uri ->
-                    // null bedeutet: Auswahl abgebrochen
+                    // null means: selection cancelled
                     uri?.let { exportViewModel.export(it) }
                 }
 
@@ -204,7 +206,38 @@ fun AppNavigation(
 
         composable("plans") {
             TrainingPlanScreen(
-                viewModel = planViewModel
+                viewModel = planViewModel,
+                // 0 means: new plan
+                onNewPlanClick = {
+                    navController.navigate("plans/0")
+                },
+                onEditPlanClick = { plan ->
+                    navController.navigate("plans/${plan.id}")
+                }
+            )
+        }
+
+        composable("plans/{planId}") { entry ->
+            // Belongs to this visit of the page and survives rotating the phone
+            val editorViewModel: PlanEditorViewModel =
+                viewModel(
+                    factory =
+                        PlanEditorViewModelFactory(
+                            planId = entry.arguments
+                                ?.getString("planId")
+                                ?.toLongOrNull() ?: 0,
+                            repository = TrainingPlanRepository(
+                                database.trainingPlanDao()
+                            ),
+                            exerciseRepository = repository
+                        )
+                )
+
+            PlanEditorScreen(
+                viewModel = editorViewModel,
+                onClose = {
+                    navController.popBackStack("plans", inclusive = false)
+                }
             )
         }
     }

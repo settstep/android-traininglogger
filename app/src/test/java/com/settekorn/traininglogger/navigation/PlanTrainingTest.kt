@@ -3,18 +3,21 @@ package com.settekorn.traininglogger.navigation
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.settekorn.traininglogger.data.Exercise
 import com.settekorn.traininglogger.data.TrainingPlan
+import com.settekorn.traininglogger.data.TrainingPlanExercise
 import com.settekorn.traininglogger.data.TrainingSet
 import com.settekorn.traininglogger.database.AppDatabase
 import kotlinx.coroutines.flow.first
@@ -52,7 +55,10 @@ class PlanTrainingTest {
             listOf("Bankdrücken", "Kniebeuge", "Rudern").forEach {
                 database.exerciseDao().insert(Exercise(name = it, description = ""))
             }
-            database.trainingPlanDao().save(TrainingPlan(name = "Ganzkörper"), listOf(3, 1))
+            database.trainingPlanDao().save(
+                TrainingPlan(name = "Ganzkörper"),
+                listOf(TrainingPlanExercise(exerciseId = 3), TrainingPlanExercise(exerciseId = 1))
+            )
         }
         compose.setContent { AppNavigation(database = database) }
 
@@ -104,10 +110,13 @@ class PlanTrainingTest {
         click("Training starten")
         click("Trainingspläne verwalten")
         click("+ Neuer Trainingsplan")
-        waitFor("Rudern")
+        waitFor("Name")
         compose.onNode(hasSetTextAction()).performTextInput("Rücken")
-        compose.onNode(isToggleable()).performClick()
+        click("+ Übung hinzufügen")
+        click("Rudern")
+        click("Fertig")
         click("Speichern")
+        waitFor("Trainingspläne")
         waitFor("1. Rudern")
 
         // Back returns to the choice, which now offers the new plan
@@ -129,6 +138,47 @@ class PlanTrainingTest {
         waitFor("Leer")
         compose.onNodeWithText("Leer").assertIsNotEnabled()
         assertNull(activeTraining())
+    }
+
+    /** Changing the plan meanwhile must not mix up the sets either. */
+    @Test
+    fun sameExerciseTwice_keepsSetsApart() {
+        val dao = database.trainingPlanDao()
+        runBlocking {
+            database.exerciseDao().insert(Exercise(name = "Rudern", description = ""))
+            dao.save(
+                TrainingPlan(name = "Rücken"),
+                List(2) { TrainingPlanExercise(exerciseId = 1) }
+            )
+        }
+        compose.setContent { AppNavigation(database = database) }
+
+        click("Training starten")
+        click("Rücken")
+        waitFor("+ Satz")
+        compose.onAllNodesWithText("+ Satz")[1].performClick()
+        compose.onNodeWithText("Wiederholungen").performTextInput("10")
+        click("Speichern")
+        waitFor("Satz 1: 10 Wdh.")
+
+        runBlocking {
+            val plan = dao.getAll().first().single()
+            dao.save(plan.plan, plan.sortedEntries.reversed().map { it.copy(sets = 4) })
+        }
+        // The entry with the set moves to the top
+        compose.waitUntil(10_000) {
+            compose.onNodeWithText("Satz 1: 10 Wdh.").getBoundsInRoot().top <
+                compose.onAllNodesWithText("+ Satz")[0].getBoundsInRoot().top
+        }
+        compose.onAllNodesWithText("+ Satz")[1].performClick()
+        compose.onNodeWithText("Wiederholungen").performTextReplacement("7")
+        click("Speichern")
+        waitFor("Satz 1: 7 Wdh.")
+        compose.onAllNodesWithText("Rudern").assertCountEquals(2)
+
+        val training = activeTraining()!!
+        assertEquals(listOf(2L, 1L), training.sets.sortedBy { it.id }.map { it.planEntryId })
+        assertEquals(2, training.setsByExercise().size)
     }
 
     /** Older versions could start a training without a plan. */

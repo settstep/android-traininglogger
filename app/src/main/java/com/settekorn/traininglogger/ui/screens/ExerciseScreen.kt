@@ -46,7 +46,7 @@ fun ExerciseScreen(
 
     val exercises by viewModel.exercises.collectAsState()
     var exerciseToDelete by remember { mutableStateOf<Exercise?>(null) }
-    // Fehlermeldung bei ungültigen Übungsnamen
+    // Error message for invalid exercise names
     var nameError by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -188,10 +188,10 @@ fun ExerciseScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        // Führende und nachfolgende Leerzeichen entfernen
+                        // Remove leading and trailing spaces
                         val trimmedName = name.trim()
-                        // Prüfen, ob bereits eine andere Übung
-                        // mit diesem Namen existiert
+                        // Check whether another exercise
+                        // with this name already exists
                         val duplicateExists = exercises.any { exercise ->
                             exercise.name.equals(
                                 trimmedName,
@@ -199,25 +199,25 @@ fun ExerciseScreen(
                             ) && exercise.id != editingExercise?.id
                         }
                         when {
-                            // Leere Namen verhindern
+                            // Prevent empty names
                             trimmedName.isBlank() -> {
                                 nameError = "Bitte einen Namen eingeben."
                             }
-                            // Doppelte Namen verhindern
+                            // Prevent duplicate names
                             duplicateExists -> {
                                 nameError =
                                     "Eine Übung mit diesem Namen existiert bereits."
                             }
-                            // Name ist gültig
+                            // The name is valid
                             else -> {
                                 if (editingExercise == null) {
-                                    // Neue Übung anlegen
+                                    // Create a new exercise
                                     viewModel.addExercise(
                                         trimmedName,
                                         description
                                     )
                                 } else {
-                                    // Vorhandene Übung aktualisieren
+                                    // Update the existing exercise
                                     viewModel.updateExercise(
                                         editingExercise!!,
                                         trimmedName,

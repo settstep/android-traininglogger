@@ -19,7 +19,7 @@ object DatabaseProvider {
                 AppDatabase::class.java,
                 "training_logger.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(*ALL_MIGRATIONS)
                 .build()
 
             INSTANCE = instance

@@ -23,7 +23,7 @@ interface TrainingDao {
     @Insert
     suspend fun insertSession(session: TrainingSession)
 
-    // Es läuft immer höchstens ein Training
+    // At most one training runs at a time
     @Transaction
     suspend fun startIfNoneActive(
         startedAt: Long,

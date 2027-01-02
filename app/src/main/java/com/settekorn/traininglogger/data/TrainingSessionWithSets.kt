@@ -13,10 +13,10 @@ data class TrainingSessionWithSets(
     val sets: List<TrainingSet>
 ) {
 
-    // Sätze je Übung, in der Reihenfolge der Eingabe
+    // Sets per plan entry, otherwise per exercise, in the order they were entered
     fun setsByExercise(): List<List<TrainingSet>> =
         sets.sortedBy { it.id }
-            .groupBy { it.exerciseId ?: it.exerciseName }
+            .groupBy { it.planEntryId to (it.exerciseId ?: it.exerciseName) }
             .values
             .toList()
 }

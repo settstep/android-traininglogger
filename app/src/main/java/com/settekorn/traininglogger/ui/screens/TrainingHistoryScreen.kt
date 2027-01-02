@@ -83,7 +83,7 @@ fun TrainingDetailScreen(
 
     val trainings by viewModel.finishedTrainings.collectAsState()
 
-    // Kurzzeitig leer, bis die Trainings geladen sind
+    // Briefly empty until the trainings are loaded
     val training = trainings.find { it.session.id == sessionId } ?: return
 
     Column(

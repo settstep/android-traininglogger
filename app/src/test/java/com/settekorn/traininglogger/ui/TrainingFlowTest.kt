@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.settekorn.traininglogger.MainActivity
 import com.settekorn.traininglogger.data.Exercise
 import com.settekorn.traininglogger.data.TrainingPlan
+import com.settekorn.traininglogger.data.TrainingPlanExercise
 import com.settekorn.traininglogger.database.DatabaseProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -20,8 +21,8 @@ import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
-// Höher als der Standard von Robolectric, damit alle Felder Platz haben.
-// Bei 390 dp Breite berechnet Robolectric Dialoge mit Textfeldern endlos neu.
+// Taller than the Robolectric default, so that all fields fit.
+// At 390 dp width Robolectric re-measures dialogs with text fields forever.
 @Config(qualifiers = "w320dp-h800dp")
 class TrainingFlowTest {
 
@@ -43,13 +44,13 @@ class TrainingFlowTest {
             val exercise = database.exerciseDao().getAll().first()
                 .single { it.name == "Bankdrücken" }
             database.trainingPlanDao()
-                .save(TrainingPlan(name = "Push"), listOf(exercise.id))
+                .save(TrainingPlan(name = "Push"), listOf(TrainingPlanExercise(exerciseId = exercise.id)))
         }
 
         click("Training starten")
         click("Push")
         click("+ Satz")
-        // Ganz ohne Werte wird kein Satz gespeichert
+        // Without any values no set is saved
         click("Speichern")
         rule.onNodeWithText("Bitte Wiederholungen, Zeit oder Distanz eingeben.").assertExists()
 
@@ -62,7 +63,7 @@ class TrainingFlowTest {
         click("Speichern")
         rule.waitUntilAtLeastOneExists(hasText("Satz 1: 8 Wdh. × 62,5 kg, 1:30 Min., 20 m"), 10_000)
 
-        // Der zweite Satz übernimmt die Werte des ersten
+        // The second set takes over the values of the first
         click("+ Satz")
         click("Speichern")
         rule.waitUntilAtLeastOneExists(hasText("Satz 2: 8 Wdh. × 62,5 kg, 1:30 Min., 20 m"), 10_000)

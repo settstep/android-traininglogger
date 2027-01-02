@@ -53,23 +53,26 @@ fun TrainingScreen(
     val plans by planViewModel.plans.collectAsState()
 
     var showDiscardDialog by remember { mutableStateOf(false) }
-    // Übung, für die gerade ein Satz eingegeben wird
-    var exerciseForSet by remember { mutableStateOf<Exercise?>(null) }
+    // Plan entry and exercise for which a set is being entered
+    var targetForSet by remember { mutableStateOf<SetTarget?>(null) }
 
-    // Kurzzeitig leer, bis das Training aus der Datenbank geladen ist
+    // Briefly empty until the training is loaded from the database
     val training = activeTraining ?: return
 
-    // Übungen des Plans in ihrer Reihenfolge, auch ohne Sätze
-    val plannedExercises = plans
+    // Exercises of the plan in their order, even without sets
+    val plannedTargets = plans
         .find { it.plan.id == training.session.planId }
-        ?.exerciseIds.orEmpty()
-        .mapNotNull { id -> exercises.find { it.id == id } }
-    val plannedIds = plannedExercises.map { it.id }
+        ?.sortedEntries.orEmpty()
+        .mapNotNull { entry ->
+            exercises.find { it.id == entry.exerciseId }
+                ?.let { SetTarget(entry.id, it) }
+        }
+    val plannedEntryIds = plannedTargets.map { it.planEntryId }
 
-    // Sätze zu Übungen außerhalb des Plans, z. B. aus einem freien Training
-    // einer älteren Version oder nach einer Änderung am Plan
+    // Sets of exercises outside the plan, e.g. from a free training
+    // of an older version or after a change to the plan
     val otherSets = training.setsByExercise()
-        .filter { it.last().exerciseId !in plannedIds }
+        .filter { it.last().planEntryId !in plannedEntryIds }
 
     Column(
         modifier = Modifier
@@ -97,15 +100,15 @@ fun TrainingScreen(
             modifier = Modifier.weight(1f)
         ) {
 
-            items(plannedExercises) { exercise ->
+            items(plannedTargets) { target ->
 
                 val sets = training.sets
-                    .filter { it.exerciseId == exercise.id }
+                    .filter { it.planEntryId == target.planEntryId }
                     .sortedBy { it.id }
 
                 if (sets.isEmpty()) {
                     Text(
-                        text = exercise.name,
+                        text = target.exercise.name,
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(top = 8.dp)
                     )
@@ -117,13 +120,13 @@ fun TrainingScreen(
                 }
 
                 TextButton(
-                    onClick = { exerciseForSet = exercise }
+                    onClick = { targetForSet = target }
                 ) {
                     Text("+ Satz")
                 }
             }
 
-            if (plannedExercises.isEmpty() && otherSets.isEmpty()) {
+            if (plannedTargets.isEmpty() && otherSets.isEmpty()) {
                 item {
                     Text("Noch keine Sätze eingetragen")
                 }
@@ -140,10 +143,12 @@ fun TrainingScreen(
                     onDeleteSet = viewModel::deleteSet
                 )
 
-                // Gelöschte Übungen können nicht fortgesetzt werden
+                // Deleted exercises cannot be continued
                 if (exercise != null) {
                     TextButton(
-                        onClick = { exerciseForSet = exercise }
+                        onClick = {
+                            targetForSet = SetTarget(sets.last().planEntryId, exercise)
+                        }
                     ) {
                         Text("+ Satz")
                     }
@@ -170,18 +175,21 @@ fun TrainingScreen(
         }
     }
 
-    exerciseForSet?.let { exercise ->
+    targetForSet?.let { target ->
         SetDialog(
             sessionId = training.session.id,
-            exercise = exercise,
+            target = target,
+            // Preferably from the same plan entry
             previousSet = training.sets
-                .filter { it.exerciseId == exercise.id }
-                .maxByOrNull { it.id },
+                .filter { it.exerciseId == target.exercise.id }
+                .maxWithOrNull(
+                    compareBy({ it.planEntryId == target.planEntryId }, { it.id })
+                ),
             onSave = { set ->
                 viewModel.addSet(set)
-                exerciseForSet = null
+                targetForSet = null
             },
-            onDismiss = { exerciseForSet = null }
+            onDismiss = { targetForSet = null }
         )
     }
 
@@ -212,7 +220,13 @@ fun TrainingScreen(
     }
 }
 
-// Übungsname mit nummerierten Sätzen, ohne onDeleteSet nur zur Ansicht
+// planEntryId is null for a free training from an older version
+private data class SetTarget(
+    val planEntryId: Long?,
+    val exercise: Exercise
+)
+
+// Exercise name with numbered sets, view only without onDeleteSet
 @Composable
 fun ExerciseSets(
     sets: List<TrainingSet>,
@@ -269,13 +283,13 @@ fun ExerciseSets(
 @Composable
 private fun SetDialog(
     sessionId: Long,
-    exercise: Exercise,
+    target: SetTarget,
     previousSet: TrainingSet?,
     onSave: (TrainingSet) -> Unit,
     onDismiss: () -> Unit
 ) {
 
-    // Werte des letzten Satzes als Vorschlag übernehmen, Notizen nicht
+    // Suggest the values of the last set, but not its notes
     var repetitions by remember {
         mutableStateOf(previousSet?.repetitions?.toString() ?: "")
     }
@@ -306,7 +320,7 @@ private fun SetDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(exercise.name) },
+        title = { Text(target.exercise.name) },
         text = {
 
             Column(
@@ -314,7 +328,7 @@ private fun SetDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
 
-                // Oben, damit die Meldung auch bei offener Tastatur sichtbar ist
+                // At the top, so that the message is visible with the keyboard open
                 error?.let {
                     Text(
                         text = it,
@@ -396,7 +410,7 @@ private fun SetDialog(
                     val parsedDistance = parseNumber(distance, 1..999_999)
                     val duration = (parsedMinutes ?: 0) * 60 + (parsedSeconds ?: 0)
 
-                    // Leere Felder sind erlaubt, ungültige Eingaben nicht
+                    // Empty fields are allowed, invalid input is not
                     error = when {
                         repetitions.isNotBlank() && parsedRepetitions == null ->
                             "Bitte gültige Wiederholungen eingeben."
@@ -421,8 +435,9 @@ private fun SetDialog(
                         onSave(
                             TrainingSet(
                                 sessionId = sessionId,
-                                exerciseId = exercise.id,
-                                exerciseName = exercise.name,
+                                exerciseId = target.exercise.id,
+                                exerciseName = target.exercise.name,
+                                planEntryId = target.planEntryId,
                                 repetitions = parsedRepetitions,
                                 weight = parsedWeight,
                                 durationSeconds = duration.takeIf { it > 0 },
@@ -445,18 +460,22 @@ private fun SetDialog(
 }
 
 @Composable
-private fun NumberField(
+internal fun NumberField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    keyboardType: KeyboardType = KeyboardType.Number
+    keyboardType: KeyboardType = KeyboardType.Number,
+    isError: Boolean = false,
+    supportingText: String? = null
 ) {
 
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
+        isError = isError,
+        supportingText = supportingText?.let { { Text(it) } },
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         singleLine = true,
         modifier = modifier
