@@ -5,6 +5,6 @@ import android.content.Context
 object DatabaseInitializer {
 
     fun initialize(context: Context) {
-        // später für Migrationen oder Initialdaten
+        // For migrations or initial data later
     }
 }

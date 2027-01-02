@@ -20,12 +20,12 @@ import androidx.room.PrimaryKey
 data class TrainingSession(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    // Zeitpunkte in Millisekunden seit 1970 (UTC)
+    // Points in time in milliseconds since 1970 (UTC)
     val startedAt: Long,
-    // null, solange das Training noch läuft
+    // null while the training is still running
     val finishedAt: Long? = null,
-    // null bei freiem Training oder wenn der Plan später gelöscht wurde
+    // null for a free training or if the plan was deleted later
     val planId: Long? = null,
-    // Name beim Start, damit der Verlauf auch ohne den Plan lesbar bleibt
+    // Name at the start, so that the history stays readable without the plan
     val planName: String? = null
 )

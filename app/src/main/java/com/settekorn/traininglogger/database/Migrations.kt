@@ -3,7 +3,7 @@ package com.settekorn.traininglogger.database
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-// Version 2: Trainings und Sätze. Die Tabelle "exercises" bleibt unverändert.
+// Version 2: trainings and sets. The table "exercises" stays unchanged.
 val MIGRATION_1_2 = object : Migration(1, 2) {
 
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -47,8 +47,8 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-// Version 3: Trainingspläne. Trainings merken sich zusätzlich ihren Plan,
-// vorhandene Zeilen bleiben erhalten.
+// Version 3: training plans. Trainings also remember their plan,
+// existing rows are kept.
 val MIGRATION_2_3 = object : Migration(2, 3) {
 
     override fun migrate(db: SupportSQLiteDatabase) {

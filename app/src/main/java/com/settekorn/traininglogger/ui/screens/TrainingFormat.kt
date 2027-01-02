@@ -10,14 +10,14 @@ import java.util.Locale
 
 private val weightPattern = Regex("""\d{1,4}([.,]\d{1,2})?""")
 
-// Akzeptiert Komma und Punkt, null bei ungültiger Eingabe
+// Accepts comma and point, null for invalid input
 fun parseWeight(text: String): Double? =
     text.trim()
         .takeIf { weightPattern.matches(it) }
         ?.replace(',', '.')
         ?.toDouble()
 
-// Ganze Zahl im erlaubten Bereich, null bei ungültiger Eingabe
+// Whole number in the allowed range, null for invalid input
 fun parseNumber(text: String, range: IntRange): Int? =
     text.trim()
         .toIntOrNull()
@@ -48,7 +48,7 @@ fun formatDistance(meters: Int): String =
         "${formatDecimal(meters / 1000.0)} km"
     }
 
-// Nur eingetragene Werte, Notizen werden getrennt angezeigt
+// Only the values entered, notes are shown separately
 fun formatSet(set: TrainingSet): String {
 
     val load = listOfNotNull(

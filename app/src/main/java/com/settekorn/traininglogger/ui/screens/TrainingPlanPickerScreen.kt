@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.settekorn.traininglogger.data.TrainingPlan
 import com.settekorn.traininglogger.viewmodel.TrainingPlanViewModel
 
-// Auswahl eines gespeicherten Plans, um damit ein Training zu starten
+// Selection of a saved plan to start a training with
 @Composable
 fun TrainingPlanPickerScreen(
     viewModel: TrainingPlanViewModel,
@@ -70,7 +70,7 @@ fun TrainingPlanPickerScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            // Ohne Übungen ließe sich im Training nichts eintragen
+                            // Without exercises nothing could be recorded in the training
                             .clickable(enabled = item.entries.isNotEmpty()) {
                                 onPlanClick(item.plan)
                             }

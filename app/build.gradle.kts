@@ -48,7 +48,7 @@ android {
     }
 }
 
-// Schemas für Migrationstests exportieren
+// Export the schemas for migration tests
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }

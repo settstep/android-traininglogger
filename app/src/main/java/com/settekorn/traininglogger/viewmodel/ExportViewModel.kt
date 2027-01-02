@@ -20,7 +20,7 @@ class ExportViewModel(
     private val contentResolver: ContentResolver
 ) : ViewModel() {
 
-    // Einmalige Meldung für die Oberfläche
+    // One-time message for the user interface
     private val _message = MutableStateFlow<String?>(null)
     val message = _message.asStateFlow()
 
@@ -35,10 +35,10 @@ class ExportViewModel(
     fun export(uri: Uri) {
         viewModelScope.launch {
             _message.value = try {
-                // Erst vollständig lesen, dann die Datei öffnen
+                // Read everything first, then open the file
                 val json = exporter.createJson()
                 withContext(Dispatchers.IO) {
-                    // "wt" kürzt eine vorhandene, längere Datei
+                    // "wt" truncates an existing, longer file
                     val stream = contentResolver.openOutputStream(uri, "wt")
                         ?: throw IOException("No output stream for export file")
                     stream.bufferedWriter().use { it.write(json) }

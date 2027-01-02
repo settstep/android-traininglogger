@@ -25,8 +25,8 @@ class MigrationTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val name = "migration_test.db"
 
-    // Öffnet eine Datenbank im Stand von Version 1. Room prüft beim Öffnen,
-    // ob das migrierte Schema exakt zu den Entities passt.
+    // Opens a database in the state of version 1. On opening, Room checks
+    // that the migrated schema matches the entities exactly.
     private fun openMigratedDatabase(): AppDatabase {
 
         context.deleteDatabase(name)
@@ -90,7 +90,7 @@ class MigrationTest {
         database.close()
     }
 
-    // Stand von Version 2: Übungen und Trainings sind schon vorhanden
+    // State of version 2: exercises and trainings already exist
     @Test
     fun migrationFromVersion2_keepsExercisesAndTrainings() = runBlocking {
 

@@ -20,7 +20,7 @@ class DataExporter(
         database.exportDao().readAll().toJson(Instant.now())
 }
 
-// Bei inkompatiblen Änderungen am Aufbau erhöhen
+// Increase on incompatible changes to the structure
 private const val EXPORT_FORMAT_VERSION = 2
 
 fun ExportData.toJson(exportedAt: Instant): String =
@@ -60,19 +60,19 @@ fun ExportData.toJson(exportedAt: Instant): String =
             JSONObject()
                 .put("id", item.session.id)
                 .put("startedAt", item.session.startedAt.toIsoTime())
-                // null: Training läuft noch
+                // null: training is still running
                 .put("finishedAt", item.session.finishedAt?.toIsoTime() ?: JSONObject.NULL)
-                // null: freies Training, planId auch nach dem Löschen des Plans
+                // null: free training, planId also after the plan was deleted
                 .put("planId", item.session.planId ?: JSONObject.NULL)
                 .put("planName", item.session.planName ?: JSONObject.NULL)
                 .put("sets", item.sets.sortedBy { it.id }.toJsonArray {
                     JSONObject()
                         // null: free training
                         .put("planEntryId", it.planEntryId ?: JSONObject.NULL)
-                        // null: Übung wurde später gelöscht
+                        // null: exercise was deleted later
                         .put("exerciseId", it.exerciseId ?: JSONObject.NULL)
                         .put("exerciseName", it.exerciseName)
-                        // null: nicht angegeben
+                        // null: not entered
                         .put("repetitions", it.repetitions ?: JSONObject.NULL)
                         .put("weightKg", it.weight ?: JSONObject.NULL)
                         .put("durationSeconds", it.durationSeconds ?: JSONObject.NULL)

@@ -68,7 +68,7 @@ data class TrainingPlanWithExercises(
     @Relation(parentColumn = "id", entityColumn = "planId")
     val entries: List<TrainingPlanExercise>
 ) {
-    // Room garantiert keine Reihenfolge innerhalb einer Relation
+    // Room does not guarantee an order within a relation
     val sortedEntries: List<TrainingPlanExercise>
         get() = entries.sortedBy { it.position }
 }

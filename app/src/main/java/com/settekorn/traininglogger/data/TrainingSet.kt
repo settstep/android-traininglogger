@@ -30,14 +30,14 @@ data class TrainingSet(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val sessionId: Long,
-    // null, wenn die Übung später gelöscht wurde
+    // null if the exercise was deleted later
     val exerciseId: Long?,
-    // Name zum Zeitpunkt des Trainings, damit der Verlauf
-    // auch nach dem Löschen der Übung lesbar bleibt
+    // Name at the time of the training, so that the history
+    // stays readable after the exercise is deleted
     val exerciseName: String,
-    // Alle Werte sind optional, null bedeutet: nicht eingetragen
+    // All values are optional, null means: not entered
     val repetitions: Int? = null,
-    // Gewicht in kg
+    // Weight in kg
     val weight: Double? = null,
     val durationSeconds: Int? = null,
     val distanceMeters: Int? = null,

@@ -37,7 +37,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.Center
     ) {
 
-        // Es läuft immer höchstens ein Training
+        // At most one training runs at a time
         Button(
             onClick = onTrainingClick,
             modifier = Modifier.fillMaxWidth()

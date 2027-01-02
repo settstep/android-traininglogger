@@ -56,10 +56,10 @@ fun TrainingScreen(
     // Plan entry and exercise for which a set is being entered
     var targetForSet by remember { mutableStateOf<SetTarget?>(null) }
 
-    // Kurzzeitig leer, bis das Training aus der Datenbank geladen ist
+    // Briefly empty until the training is loaded from the database
     val training = activeTraining ?: return
 
-    // Übungen des Plans in ihrer Reihenfolge, auch ohne Sätze
+    // Exercises of the plan in their order, even without sets
     val plannedTargets = plans
         .find { it.plan.id == training.session.planId }
         ?.sortedEntries.orEmpty()
@@ -69,8 +69,8 @@ fun TrainingScreen(
         }
     val plannedEntryIds = plannedTargets.map { it.planEntryId }
 
-    // Sätze zu Übungen außerhalb des Plans, z. B. aus einem freien Training
-    // einer älteren Version oder nach einer Änderung am Plan
+    // Sets of exercises outside the plan, e.g. from a free training
+    // of an older version or after a change to the plan
     val otherSets = training.setsByExercise()
         .filter { it.last().planEntryId !in plannedEntryIds }
 
@@ -143,7 +143,7 @@ fun TrainingScreen(
                     onDeleteSet = viewModel::deleteSet
                 )
 
-                // Gelöschte Übungen können nicht fortgesetzt werden
+                // Deleted exercises cannot be continued
                 if (exercise != null) {
                     TextButton(
                         onClick = {
@@ -226,7 +226,7 @@ private data class SetTarget(
     val exercise: Exercise
 )
 
-// Übungsname mit nummerierten Sätzen, ohne onDeleteSet nur zur Ansicht
+// Exercise name with numbered sets, view only without onDeleteSet
 @Composable
 fun ExerciseSets(
     sets: List<TrainingSet>,
@@ -289,7 +289,7 @@ private fun SetDialog(
     onDismiss: () -> Unit
 ) {
 
-    // Werte des letzten Satzes als Vorschlag übernehmen, Notizen nicht
+    // Suggest the values of the last set, but not its notes
     var repetitions by remember {
         mutableStateOf(previousSet?.repetitions?.toString() ?: "")
     }
@@ -328,7 +328,7 @@ private fun SetDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
 
-                // Oben, damit die Meldung auch bei offener Tastatur sichtbar ist
+                // At the top, so that the message is visible with the keyboard open
                 error?.let {
                     Text(
                         text = it,
@@ -410,7 +410,7 @@ private fun SetDialog(
                     val parsedDistance = parseNumber(distance, 1..999_999)
                     val duration = (parsedMinutes ?: 0) * 60 + (parsedSeconds ?: 0)
 
-                    // Leere Felder sind erlaubt, ungültige Eingaben nicht
+                    // Empty fields are allowed, invalid input is not
                     error = when {
                         repetitions.isNotBlank() && parsedRepetitions == null ->
                             "Bitte gültige Wiederholungen eingeben."
