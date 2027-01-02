@@ -52,7 +52,6 @@ fun TrainingScreen(
 
     val plans by planViewModel.plans.collectAsState()
 
-    var showExercisePicker by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     // Übung, für die gerade ein Satz eingegeben wird
     var exerciseForSet by remember { mutableStateOf<Exercise?>(null) }
@@ -67,7 +66,8 @@ fun TrainingScreen(
         .mapNotNull { id -> exercises.find { it.id == id } }
     val plannedIds = plannedExercises.map { it.id }
 
-    // Zusätzlich gewählte Übungen stehen hinter denen des Plans
+    // Sätze zu Übungen außerhalb des Plans, z. B. aus einem freien Training
+    // einer älteren Version oder nach einer Änderung am Plan
     val otherSets = training.setsByExercise()
         .filter { it.last().exerciseId !in plannedIds }
 
@@ -92,13 +92,6 @@ fun TrainingScreen(
         }
 
         Text("Gestartet: ${formatDateTime(training.session.startedAt)}")
-
-        Button(
-            onClick = { showExercisePicker = true },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("+ Übung auswählen")
-        }
 
         LazyColumn(
             modifier = Modifier.weight(1f)
@@ -175,17 +168,6 @@ fun TrainingScreen(
         ) {
             Text("Training verwerfen")
         }
-    }
-
-    if (showExercisePicker) {
-        ExercisePickerDialog(
-            exercises = exercises,
-            onSelect = {
-                showExercisePicker = false
-                exerciseForSet = it
-            },
-            onDismiss = { showExercisePicker = false }
-        )
     }
 
     exerciseForSet?.let { exercise ->
@@ -282,53 +264,6 @@ fun ExerciseSets(
             }
         }
     }
-}
-
-@Composable
-private fun ExercisePickerDialog(
-    exercises: List<Exercise>,
-    onSelect: (Exercise) -> Unit,
-    onDismiss: () -> Unit
-) {
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Übung auswählen") },
-        text = {
-
-            if (exercises.isEmpty()) {
-
-                Text(
-                    "Noch keine Übungen vorhanden. " +
-                        "Übungen können in den Einstellungen angelegt werden."
-                )
-
-            } else {
-
-                LazyColumn {
-
-                    items(
-                        exercises.sortedBy { it.name.lowercase() }
-                    ) { exercise ->
-
-                        Text(
-                            text = exercise.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onSelect(exercise) }
-                                .padding(vertical = 12.dp)
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Abbrechen")
-            }
-        }
-    )
 }
 
 @Composable

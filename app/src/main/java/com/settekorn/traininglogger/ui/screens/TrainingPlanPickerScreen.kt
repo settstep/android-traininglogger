@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +23,8 @@ import com.settekorn.traininglogger.viewmodel.TrainingPlanViewModel
 @Composable
 fun TrainingPlanPickerScreen(
     viewModel: TrainingPlanViewModel,
-    onPlanClick: (TrainingPlan) -> Unit
+    onPlanClick: (TrainingPlan) -> Unit,
+    onManagePlansClick: () -> Unit
 ) {
 
     val plans by viewModel.plans.collectAsState()
@@ -45,8 +47,15 @@ fun TrainingPlanPickerScreen(
 
             Text(
                 "Noch keine Trainingspläne vorhanden. " +
-                    "Trainingspläne können in den Einstellungen angelegt werden."
+                    "Lege zuerst einen Plan an, um ein Training zu starten."
             )
+
+            Button(
+                onClick = onManagePlansClick,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Trainingspläne verwalten")
+            }
 
         } else {
 
@@ -61,7 +70,10 @@ fun TrainingPlanPickerScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onPlanClick(item.plan) }
+                            // Ohne Übungen ließe sich im Training nichts eintragen
+                            .clickable(enabled = item.entries.isNotEmpty()) {
+                                onPlanClick(item.plan)
+                            }
                             .padding(vertical = 12.dp)
                     ) {
 
@@ -71,7 +83,7 @@ fun TrainingPlanPickerScreen(
                         )
 
                         Text(
-                            if (item.entries.isEmpty()) "Keine Übungen"
+                            if (item.entries.isEmpty()) "Keine Übungen, daher nicht startbar"
                             else item.exerciseIds
                                 .mapNotNull { exerciseNames[it] }
                                 .joinToString()

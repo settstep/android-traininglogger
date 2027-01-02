@@ -9,7 +9,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.settekorn.traininglogger.MainActivity
 import com.settekorn.traininglogger.data.Exercise
+import com.settekorn.traininglogger.data.TrainingPlan
 import com.settekorn.traininglogger.database.DatabaseProvider
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -35,14 +37,18 @@ class TrainingFlowTest {
     fun training_canBeStartedLoggedSavedAndSeenAgain() {
 
         runBlocking {
-            DatabaseProvider.getDatabase(rule.activity)
-                .exerciseDao()
+            val database = DatabaseProvider.getDatabase(rule.activity)
+            database.exerciseDao()
                 .insert(Exercise(name = "Bankdrücken", description = ""))
+            val exercise = database.exerciseDao().getAll().first()
+                .single { it.name == "Bankdrücken" }
+            database.trainingPlanDao()
+                .save(TrainingPlan(name = "Push"), listOf(exercise.id))
         }
 
         click("Training starten")
-        click("+ Übung auswählen")
-        click("Bankdrücken")
+        click("Push")
+        click("+ Satz")
         // Ganz ohne Werte wird kein Satz gespeichert
         click("Speichern")
         rule.onNodeWithText("Bitte Wiederholungen, Zeit oder Distanz eingeben.").assertExists()
@@ -62,7 +68,7 @@ class TrainingFlowTest {
         rule.waitUntilAtLeastOneExists(hasText("Satz 2: 8 Wdh. × 62,5 kg, 1:30 Min., 20 m"), 10_000)
 
         click("Training speichern")
-        click("Bankdrücken")
+        click("Push")
         rule.waitUntilAtLeastOneExists(hasText("Beendet:", substring = true), 10_000)
         rule.onNodeWithText("Satz 2: 8 Wdh. × 62,5 kg, 1:30 Min., 20 m").assertExists()
         rule.onNodeWithText("Enger Griff").assertExists()
