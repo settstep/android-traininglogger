@@ -4,6 +4,7 @@ import com.settekorn.traininglogger.database.AppDatabase
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.util.Locale
 
 data class ExportData(
     val exercises: List<Exercise>,
@@ -20,7 +21,7 @@ class DataExporter(
 }
 
 // Bei inkompatiblen Änderungen am Aufbau erhöhen
-private const val EXPORT_FORMAT_VERSION = 1
+private const val EXPORT_FORMAT_VERSION = 2
 
 fun ExportData.toJson(exportedAt: Instant): String =
     JSONObject()
@@ -37,7 +38,23 @@ fun ExportData.toJson(exportedAt: Instant): String =
             JSONObject()
                 .put("id", it.plan.id)
                 .put("name", it.plan.name)
-                .put("exerciseIds", JSONArray(it.exerciseIds))
+                // In plan order, for times and repetitions 0 means: none
+                .put("exercises", it.sortedEntries.toJsonArray { entry ->
+                    JSONObject()
+                        .put("planEntryId", entry.id)
+                        .put("exerciseId", entry.exerciseId)
+                        .put("sets", entry.sets)
+                        .put("repetitions", entry.repetitions)
+                        .put("durationSeconds", entry.durationSeconds)
+                        .put("warmUpSeconds", entry.warmUpSeconds)
+                        .put("restSeconds", entry.restSeconds)
+                        .put("color", "#%06X".format(Locale.ROOT, entry.color and 0xFFFFFF))
+                        .put("countdown", entry.countdown)
+                        .put("announcement", entry.announcement)
+                        .put("sound", entry.sound)
+                        .put("autoStartNext", entry.autoStartNext)
+                        .put("shortText", entry.shortText)
+                })
         })
         .put("trainingSessions", sessions.toJsonArray { item ->
             JSONObject()
@@ -50,6 +67,8 @@ fun ExportData.toJson(exportedAt: Instant): String =
                 .put("planName", item.session.planName ?: JSONObject.NULL)
                 .put("sets", item.sets.sortedBy { it.id }.toJsonArray {
                     JSONObject()
+                        // null: free training
+                        .put("planEntryId", it.planEntryId ?: JSONObject.NULL)
                         // null: Übung wurde später gelöscht
                         .put("exerciseId", it.exerciseId ?: JSONObject.NULL)
                         .put("exerciseName", it.exerciseName)

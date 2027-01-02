@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.settekorn.traininglogger.MainActivity
 import com.settekorn.traininglogger.data.Exercise
 import com.settekorn.traininglogger.data.TrainingPlan
+import com.settekorn.traininglogger.data.TrainingPlanExercise
 import com.settekorn.traininglogger.database.DatabaseProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -43,7 +44,7 @@ class TrainingFlowTest {
             val exercise = database.exerciseDao().getAll().first()
                 .single { it.name == "Bankdrücken" }
             database.trainingPlanDao()
-                .save(TrainingPlan(name = "Push"), listOf(exercise.id))
+                .save(TrainingPlan(name = "Push"), listOf(TrainingPlanExercise(exerciseId = exercise.id)))
         }
 
         click("Training starten")

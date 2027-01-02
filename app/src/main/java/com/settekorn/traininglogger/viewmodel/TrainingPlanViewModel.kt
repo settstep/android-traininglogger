@@ -31,15 +31,6 @@ class TrainingPlanViewModel(
                 emptyList()
             )
 
-    fun savePlan(
-        plan: TrainingPlan,
-        exerciseIds: List<Long>
-    ) {
-        viewModelScope.launch {
-            repository.save(plan, exerciseIds)
-        }
-    }
-
     fun deletePlan(
         plan: TrainingPlan
     ) {

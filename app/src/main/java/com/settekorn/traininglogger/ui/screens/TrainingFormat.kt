@@ -1,5 +1,6 @@
 package com.settekorn.traininglogger.ui.screens
 
+import com.settekorn.traininglogger.data.TrainingPlanExercise
 import com.settekorn.traininglogger.data.TrainingSet
 import java.text.NumberFormat
 import java.time.Instant
@@ -61,6 +62,17 @@ fun formatSet(set: TrainingSet): String {
         set.distanceMeters?.let { formatDistance(it) }
     ).joinToString(", ")
 }
+
+// Summary of the settings, leaves out what is 0
+fun formatPlanEntry(entry: TrainingPlanExercise): String =
+    listOfNotNull(
+        entry.shortText.ifEmpty { null },
+        if (entry.sets == 1) "1 Satz" else "${entry.sets} Sätze",
+        entry.repetitions.takeIf { it > 0 }?.let { "$it Wdh." },
+        entry.durationSeconds.takeIf { it > 0 }?.let { formatDuration(it) },
+        entry.warmUpSeconds.takeIf { it > 0 }?.let { "Aufwärmen ${formatDuration(it)}" },
+        entry.restSeconds.takeIf { it > 0 }?.let { "Pause ${formatDuration(it)}" }
+    ).joinToString(" · ")
 
 fun formatDateTime(
     millis: Long,

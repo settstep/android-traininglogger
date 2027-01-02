@@ -14,11 +14,16 @@ data class TrainingPlan(
     val name: String
 )
 
-// Ordnet einem Plan eine gespeicherte Übung an einer festen Position zu.
-// Wird der Plan oder die Übung gelöscht, verschwindet nur diese Zuordnung.
+const val MAX_SHORT_TEXT_LENGTH = 24
+
+// Green, stored as an ARGB value
+const val DEFAULT_PLAN_COLOR = 0xFF2E7D32.toInt()
+
+// One entry of a plan: a saved exercise with its settings.
+// The same exercise may appear several times in a plan.
+// Deleting the plan or the exercise only removes the entry.
 @Entity(
     tableName = "training_plan_exercises",
-    primaryKeys = ["planId", "exerciseId"],
     foreignKeys = [
         ForeignKey(
             entity = TrainingPlan::class,
@@ -33,12 +38,28 @@ data class TrainingPlan(
             onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [Index("exerciseId")]
+    indices = [Index("planId"), Index("exerciseId")]
 )
 data class TrainingPlanExercise(
-    val planId: Long,
+    // Stays the same when the plan is edited, training sets refer to it
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val planId: Long = 0,
     val exerciseId: Long,
-    val position: Int
+    val position: Int = 0,
+    val sets: Int = 1,
+    // Per set, 0 means: no target
+    val repetitions: Int = 0,
+    val durationSeconds: Int = 0,
+    // Before the exercise and after each set, 0 means: none
+    val warmUpSeconds: Int = 0,
+    val restSeconds: Int = 0,
+    val color: Int = DEFAULT_PLAN_COLOR,
+    val countdown: Boolean = true,
+    val announcement: Boolean = true,
+    val sound: Boolean = true,
+    val autoStartNext: Boolean = true,
+    val shortText: String = ""
 )
 
 data class TrainingPlanWithExercises(
@@ -48,6 +69,6 @@ data class TrainingPlanWithExercises(
     val entries: List<TrainingPlanExercise>
 ) {
     // Room garantiert keine Reihenfolge innerhalb einer Relation
-    val exerciseIds: List<Long>
-        get() = entries.sortedBy { it.position }.map { it.exerciseId }
+    val sortedEntries: List<TrainingPlanExercise>
+        get() = entries.sortedBy { it.position }
 }

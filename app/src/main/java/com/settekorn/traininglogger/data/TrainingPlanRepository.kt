@@ -10,11 +10,16 @@ class TrainingPlanRepository(
     fun getAll(): Flow<List<TrainingPlanWithExercises>> =
         dao.getAll()
 
+    suspend fun get(
+        planId: Long
+    ): TrainingPlanWithExercises? =
+        dao.get(planId)
+
     suspend fun save(
         plan: TrainingPlan,
-        exerciseIds: List<Long>
+        entries: List<TrainingPlanExercise>
     ) {
-        dao.save(plan, exerciseIds)
+        dao.save(plan, entries)
     }
 
     suspend fun delete(

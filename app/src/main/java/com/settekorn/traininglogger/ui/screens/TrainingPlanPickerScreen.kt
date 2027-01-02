@@ -84,8 +84,8 @@ fun TrainingPlanPickerScreen(
 
                         Text(
                             if (item.entries.isEmpty()) "Keine Übungen, daher nicht startbar"
-                            else item.exerciseIds
-                                .mapNotNull { exerciseNames[it] }
+                            else item.sortedEntries
+                                .mapNotNull { exerciseNames[it.exerciseId] }
                                 .joinToString()
                         )
                     }

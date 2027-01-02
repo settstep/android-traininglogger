@@ -14,8 +14,8 @@ android {
         applicationId = "com.settekorn.traininglogger"
         minSdk = 29
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.0.4"
+        versionCode = 6
+        versionName = "0.0.5-dev1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -41,5 +41,9 @@ data class TrainingSet(
     val weight: Double? = null,
     val durationSeconds: Int? = null,
     val distanceMeters: Int? = null,
-    val notes: String? = null
+    val notes: String? = null,
+    // Entry of the plan, null for a free training. No foreign key on purpose:
+    // the id is kept even if the entry is deleted later, so that the same
+    // exercise done twice stays separate in the history.
+    val planEntryId: Long? = null
 )
