@@ -30,9 +30,8 @@ class TrainingViewModel(
                 emptyList()
             )
 
-    // Ohne Plan startet ein freies Training
     fun startTraining(
-        plan: TrainingPlan? = null
+        plan: TrainingPlan
     ) {
 
         viewModelScope.launch {

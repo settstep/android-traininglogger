@@ -15,9 +15,9 @@ class TrainingRepository(
 
     suspend fun start(
         startedAt: Long,
-        plan: TrainingPlan? = null
+        plan: TrainingPlan
     ) {
-        dao.startIfNoneActive(startedAt, plan?.id, plan?.name)
+        dao.startIfNoneActive(startedAt, plan.id, plan.name)
     }
 
     suspend fun finish(

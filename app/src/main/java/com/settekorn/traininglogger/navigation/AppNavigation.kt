@@ -84,11 +84,10 @@ fun AppNavigation(
             HomeScreen(
                 trainingActive = activeTraining != null,
                 onTrainingClick = {
-                    trainingViewModel.startTraining()
-                    navController.navigate("training")
-                },
-                onPlanTrainingClick = {
-                    navController.navigate("start-plan")
+                    navController.navigate(
+                        if (activeTraining != null) "training"
+                        else "start-plan"
+                    )
                 },
                 onHistoryClick = {
                     navController.navigate("history")
@@ -108,6 +107,10 @@ fun AppNavigation(
                     navController.navigate("training") {
                         popUpTo("home")
                     }
+                },
+                // Zurück führt wieder zur Auswahl, dann mit dem neuen Plan
+                onManagePlansClick = {
+                    navController.navigate("plans")
                 }
             )
         }
